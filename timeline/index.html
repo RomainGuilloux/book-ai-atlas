@@ -14,7 +14,7 @@
   button { cursor:pointer; } button:hover { background:var(--soft); } button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
   .pill { font-size:12px; color:var(--muted); background:var(--soft); border:1px solid var(--border); border-radius:999px; padding:2px 9px; }
   #bar { display:flex; gap:6px; align-items:center; padding:6px 12px; background:var(--surface); border-bottom:1px solid var(--border); overflow-x:auto; }
-  #bar .years button { font-size:12px; padding:2px 8px; white-space:nowrap; }
+  #years { font-size:12px; padding:2px 6px; }
   #legend { font-size:12px; color:var(--muted); white-space:nowrap; margin-left:auto; }
   main { flex:1; display:flex; min-height:0; }
   #stage { flex:1; position:relative; min-width:0; }
@@ -29,7 +29,7 @@
   a.ent:hover { text-decoration:underline; }
   .rel { margin:2px 0; font-size:13px; }
   .badge { font-size:11px; border-radius:6px; padding:1px 6px; margin-right:4px; border:1px solid var(--border); background:var(--soft); }
-  .v-ok { background:#dcfce7; border-color:#86efac; } .v-a_verifier { background:#fef9c3; border-color:#fde047; } .v-infirme { background:#fee2e2; border-color:#fca5a5; } .v-nv { background:#e0e7ff; border-color:#a5b4fc; }
+  .v-ok { background:#dcfce7; border-color:#86efac; } .v-nuance { background:#ecfccb; border-color:#bef264; } .v-a_verifier { background:#fef9c3; border-color:#fde047; } .v-infirme { background:#fee2e2; border-color:#fca5a5; } .v-nv { background:#e0e7ff; border-color:#a5b4fc; } .v-humain { background:#f3e8ff; border-color:#d8b4fe; }
   .item { border:1px solid var(--border); border-radius:10px; padding:6px 9px; margin:5px 0; cursor:pointer; }
   .item:hover { border-color:var(--accent); }
   blockquote { margin:6px 0; padding:6px 10px; border-left:3px solid var(--accent); background:var(--soft); white-space:pre-wrap; }
@@ -38,6 +38,9 @@
   #banner { display:none; background:#eef2ff; border-bottom:1px solid #c7d2fe; padding:6px 12px; }
   #toast { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); background:#0f172a; color:#fff; padding:6px 12px; border-radius:8px; display:none; z-index:9; }
   .empty { color:var(--muted); }
+  .badge.v-human { background:#ffedd5; border-color:#fb923c; color:#9a3412; font-weight:600; }
+  #pending { display:none; background:#fff7ed; border-bottom:1px solid #fdba74; padding:6px 12px; font-size:13px; }
+  #pending code.cmd { display:inline-block; margin:0 4px; }
   .phead { position:sticky; top:-12px; display:flex; justify-content:flex-end; gap:6px; margin:-12px -14px 0; padding:6px 8px 2px; background:var(--surface); z-index:2; }
   .phead button { padding:1px 8px; }
   .acts { margin:10px 0; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
@@ -45,6 +48,7 @@
 </style>
 </head>
 <body class="nopanel">
+<div id="pending"></div>
 <div id="banner">Un nouveau build est disponible. <button id="reload" class="primary">Recharger</button></div>
 <header>
   <h1>Atlas · Timeline</h1>
@@ -52,7 +56,7 @@
   <input id="q" placeholder="Texte…" size="14">
   <select id="ftheme"><option value="">Thèmes</option><option value="ia">IA</option><option value="tech">Tech</option><option value="cyber">Cyber</option><option value="politique">Politique</option></select>
   <select id="fkind"><option value="">Types</option><option value="anecdote">Anecdote</option><option value="echeance">Échéance</option><option value="bible">Jalon bible</option><option value="idee_humain">Idée humaine</option></select>
-  <select id="fverif" title="Verdict du fact-checker"><option value="">Tous verdicts</option><option value="ok">Vérifié</option><option value="infirme">Infirmé</option><option value="nv">Non vérifiable</option><option value="a_verifier">À vérifier</option><option value="untagged">Sans verdict</option></select>
+  <select id="fverif" title="Verdict du fact-checker"><option value="">Tous verdicts</option><option value="ok">Vérifié (tous)</option><option value="ok_c">Vérifié · vrai</option><option value="ok_n">Vérifié · nuancé</option><option value="infirme">Infirmé</option><option value="nv">Non vérifiable</option><option value="humain">Témoignage validé</option><option value="a_verifier">À vérifier</option><option value="untagged">Sans verdict</option></select>
   <select id="fchap"><option value="">Chapitres</option><option value="yes">Intégré à un chapitre</option><option value="no">Non intégré</option></select>
   <input id="fent" list="ents" placeholder="Entité…" size="13"><datalist id="ents"></datalist>
   <select id="fsrc"><option value="">Chronologie historique</option></select>
@@ -61,7 +65,7 @@
 </header>
 <div id="bar">
   <button id="zin" title="Zoomer">+ Zoom</button><button id="zout" title="Dézoomer">- Zoom</button><button id="zfit">Tout voir</button><button id="bfull" title="Plein écran">⛶ Plein écran</button><button id="bpanel" title="Replier / déplier le panneau de droite">⟨ Panneau</button>
-  <span class="years" id="years"></span>
+  <select id="years" title="Aller à une année"><option value="">Année…</option></select>
   <button id="undated" style="display:none"></button>
   <span id="legend"></span>
 </div>
@@ -70,9 +74,14 @@
   <aside><div class="phead"><button id="pclose" title="Fermer le panneau">✕</button></div><div id="panel"><p class="empty">Molette : zoom · glisser : déplacer · clic sur un point : détail · clic ailleurs sur la frise : liste des événements visibles. Les barres grises indiquent la densité d'événements (cliquer pour zoomer).</p></div></aside>
 </main>
 <div id="toast"></div>
+
 <script>
 "use strict";
-const VERIF = { ok:"vérifié", a_verifier:"à vérifier", infirme:"infirmé", nv:"non vérifiable", untagged:"non tagué" };
+const VERIF = { ok:"vérifié", humain:"témoignage validé", a_verifier:"à vérifier", infirme:"infirmé", nv:"non vérifiable", untagged:"non tagué" };
+// verified tickets: « vrai » (CONFIRMÉ) or « nuancé » (NUANCÉ) from the fact-checker's last verdict
+const vLabel = (x) => x.v === "ok" ? (x.vn === "c" ? "vérifié · vrai" : x.vn === "n" ? "vérifié · nuancé" : "vérifié") : (VERIF[x.v] || x.v || "");
+const vClass = (x) => x.v === "ok" && x.vn === "n" ? "v-nuance" : `v-${x.v}`;
+const vMatch = (x, f) => f === "ok_c" ? x.v === "ok" && x.vn === "c" : f === "ok_n" ? x.v === "ok" && x.vn === "n" : x.v === f;
 const KIND = { bible:"Jalons bible", anecdote:"Anecdotes", echeance:"Échéances", idee_humain:"Idées humaines" };
 const LANES = ["bible", "anecdote", "echeance", "idee_humain"];
 const THEME_COLORS = { ia:"#4f46e5", tech:"#0d9488", cyber:"#e11d48", politique:"#d97706" };
@@ -87,6 +96,7 @@ let video = null; // {src, items, max}
 let panelMode = "";   // view | list | detail | entity | sim : what the right panel shows
 let curEnt = null, curCard = null, gdata = null;
 const labelSlug = new Map();
+let LOCAL = false;  // local viewer with deletion actions (never on the public export)
 const years = new Map(), yearLoads = new Map(), sourceCache = new Map(), entLabel = new Map();
 const cv = $("cv"), ctx = cv.getContext("2d");
 
@@ -122,7 +132,7 @@ const isFiltering = (f) => Object.values(f).some(Boolean);
 function match(ev, f) {
   if (f.th && !(ev.th || []).includes(f.th)) return false;
   if (f.k && ev.k !== f.k) return false;
-  if (f.v && ev.v !== f.v) return false;
+  if (f.v && !vMatch(ev, f.v)) return false;
   if (f.ch) { const used = !!(CHAPTERS[ev.id] || []).length; if ((f.ch === "yes") !== used) return false; }
   if (f.ent && !(ev.e || []).some(s => (entLabel.get(s) || s).toLowerCase().includes(f.ent))) return false;
   if (f.q && !(`${ev.t} ${ev.id}`.toLowerCase().includes(f.q))) return false;
@@ -173,7 +183,8 @@ const tOf = (x, w) => view.t0 + (x - LABEL_W) / (w - LABEL_W - 16) * (view.t1 - 
 function ticks(w) {
   const span = view.t1 - view.t0, px = w - LABEL_W - 16, out = [];
   if (video) {
-    const steps = [10, 30, 60, 120, 300, 600, 900, 1800]; const step = steps.find(s => px / (span / 1000 / s) > 70) || 3600;
+    const steps = [10, 30, 60, 120, 300, 600, 900, 1800, 3600]; let step = steps.find(s => px / (span / 1000 / s) > 70) || 3600;
+    while (span / 1000 / step > 400) step *= 10;  // never thousands of ticks (stale view, huge span)
     for (let s = Math.ceil(view.t0 / 1000 / step) * step; s * 1000 <= view.t1; s += step) out.push({ t: s * 1000, label: fmtTs(s), major: s % (step * 5) === 0 });
     return out;
   }
@@ -270,6 +281,8 @@ function draw() {
       const y = top + row * ROW_GAP + R;
       const ev = e.ev;
       shape(ev.k, x, y, R, colorOf(ev), !video && !precise(ev.d));
+      const ring = ev.h ? "#dc2626" : (ev.v === "a_verifier" || ev.v === "nv" ? "#f59e0b" : "");  // human info pending wins over « à vérifier »
+      if (ring) { ctx.lineWidth = 2; ctx.strokeStyle = ring; ctx.setLineDash([3, 2]); ctx.beginPath(); ctx.arc(x, y, R + 3, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
       if (ev.id === selectedId) { ctx.lineWidth = 2; ctx.strokeStyle = "#0f172a"; ctx.beginPath(); ctx.arc(x, y, R + 4, 0, Math.PI * 2); ctx.stroke(); }
       drawn.push({ x, y, r: R + 2, e, lane: li, row });
     }
@@ -356,7 +369,7 @@ function fit() {
   if (video) { view = { t0: -0.02 * video.max, t1: video.max * 1.02 + 1000 }; draw(); return; }
   const ys = datedYears(); if (!ys.length) { view = { t0: Date.UTC(2020, 0, 1), t1: Date.UTC(2028, 0, 1) }; return ensureVisibleYears(); }
   const a = yearRange(ys[0][0])[0], b = yearRange(ys[ys.length - 1][0])[1], pad = (b - a) * .03;
-  view = { t0: a - pad, t1: b + pad }; ensureVisibleYears();
+  view = { t0: a - pad, t1: b + pad }; return ensureVisibleYears();
 }
 
 // ---------- panel ----------
@@ -401,22 +414,49 @@ async function showDetail(ev) {
   if (!it) { p.innerHTML = '<p class="empty">Détail introuvable.</p>'; return; }
   p.innerHTML = `<h2>${esc(it.t)}</h2><div class="meta">${esc(it.id)} · ${esc(it.d || "date ?")} (${esc(it.p || "?")}) · ${esc(it.s)}</div>
     <div>${(it.l || []).map(l => `<span class="badge">${esc(l)}</span>`).join("")}</div>
+    ${it.h ? `<div class="bio" style="background:#fff7ed;border:1px solid #fdba74;margin-top:8px"><b>✍️ Info humaine en attente du fact-checker</b><br>${esc(it.h)}<br><span class="meta">Relancer :</span>${cmd(`scripts/pipeline.sh ${it.src || ev.src || ""}`)}</div>` : ""}
     ${entitiesHTML(it)}
     ${detailHTML(it)}
     ${(it.c || []).length ? `<h3>Derniers commentaires</h3>${it.c.map(c => `<pre class="bio"><span class="meta">${esc(c.author)} · ${esc(c.created_at)}</span>\n${esc(c.text)}</pre>`).join("")}` : ""}
     ${(CHAPTERS[ev.id] || []).length ? `<h3>Chapitres</h3>${esc(CHAPTERS[ev.id].join(", "))}` : ""}
-    <h3>Commandes</h3>${cmd(`bd show ${ev.id} && bd comments ${ev.id}`)}${cmd(`python3 scripts/timeline.py set-date ${ev.id} <AAAA-MM-JJ> --precision day`)}`;
+    <h3>Commandes</h3>${cmd(`bd show ${ev.id} && bd comments ${ev.id}`)}${cmd(`python3 scripts/timeline.py set-date ${ev.id} <AAAA-MM-JJ> --precision day`)}
+    ${LOCAL && DELETABLE.has(ev.k) ? '<div class="acts"><button id="evHint" title="Nom mal transcrit, info connue : transmettre au fact-checker">Corriger / informer…</button><button id="evDelDetail" class="danger">Supprimer ce ticket…</button></div>' : ""}`;
+  if ($("evDelDetail")) $("evDelDetail").onclick = () => removeIssue(ev, () => showDetail(ev));
+  if ($("evHint")) $("evHint").onclick = () => AtlasActions.hint($("panel"), { id: ev.id, title: it.t },
+    { onCancel: () => showDetail(ev), onDone: () => setTimeout(() => showDetail(ev), 1200) });
 }
+const humanBadge = (ev) => ev.h ? '<span class="badge v-human" title="Info humaine transmise : en attente du fact-checker (relancer le pipeline de l\'épisode)">✍️ à relancer</span>' : "";
+function renderPending() {
+  const box = $("pending"), list = IDX.pending_human || [], n = list.reduce((a, x) => a + x.ids.length, 0);
+  if (!n) { box.style.display = "none"; return; }
+  box.style.display = "block";
+  box.innerHTML = `✍️ <b>${n} info(s) humaine(s)</b> en attente du fact-checker — relancer : ` +
+    list.map(x => `${cmd(`scripts/pipeline.sh ${x.epic}`)}<a class="ent" data-pend="${esc(x.epic)}">(${x.ids.length} ticket(s))</a>`).join(" ");
+  box.querySelectorAll("a[data-pend]").forEach(a => a.onclick = () => { $("fsrc").value = a.dataset.pend; setMode(); });
+}
+const DELETABLE = new Set(["anecdote", "echeance", "idee_humain"]);
+const delBtn = (i) => `<button class="evDel" data-i="${i}" title="Supprimer ce ticket (impacts puis confirmation)" style="float:right;padding:0 6px;font-size:11px">✖</button>`;
 function showList(list, title, mode = "list") {
   if (document.body.classList.contains("nopanel")) setPanel(true);
   panelMode = mode;
   const p = $("panel");
-  p.innerHTML = `<h2>${esc(title)}</h2>` + list.slice(0, 500).map((ev, i) => `<div class="item" data-i="${i}"><div class="meta"><b>${esc(video ? "@" + (ev.ts || "?") : (ev.d || "date ?"))}</b> <span class="badge v-${esc(ev.v)}">${esc(VERIF[ev.v] || ev.v || "")}</span></div><div>${esc(ev.t)}</div></div>`).join("");
+  p.innerHTML = `<h2>${esc(title)}</h2>` + list.slice(0, 500).map((ev, i) => `<div class="item" data-i="${i}">${LOCAL && DELETABLE.has(ev.k) ? delBtn(i) : ""}<div class="meta"><b>${esc(video ? "@" + (ev.ts || "?") : (ev.d || "date ?"))}</b> <span class="badge ${esc(vClass(ev))}">${esc(vLabel(ev))}</span>${humanBadge(ev)}</div><div>${esc(ev.t)}</div></div>`).join("");
   p.querySelectorAll(".item").forEach(el => el.onclick = () => showDetail(list[+el.dataset.i]));
+  p.querySelectorAll("button.evDel").forEach(b => b.onclick = (e) => { e.stopPropagation(); removeIssue(list[+b.dataset.i], () => showList(list, title, mode)); });
+}
+// Delete an anecdote / deadline (local viewer): impacts, then Confirmer / Annuler; the view reloads in place.
+function removeIssue(ev, back) {
+  panelMode = "sim";
+  AtlasActions.issue($("panel"), { id: ev.id, kind: ev.k }, { onCancel: back, onDone: () => setTimeout(reloadData, 1200) });
+}
+async function reloadData() {
+  sourceCache.clear(); years.clear(); yearLoads.clear(); selectedId = null;
+  IDX = await getJSON("../data/timeline.json"); renderPending();
+  if (video) await setMode(); else { await ensureVisibleYears(); showViewList(); }
 }
 
 function showViewList() {
-  if (video) return showList(video.items.map(i => i.ev), "Extraits dans l'ordre de la vidéo", "view");
+  if (video) return showList(video.items.map(i => i.ev), `Extraits dans l'ordre de la vidéo${video.items.length !== video.all.length ? ` (${video.items.length} filtré(s))` : ""}`, "view");
   const vis = events.filter(e => e.t >= view.t0 && e.t <= view.t1).map(e => e.ev);
   showList(vis, `${vis.length} événement(s) dans la vue${vis.length > 500 ? " (500 premiers)" : ""}`, "view");
 }
@@ -443,25 +483,28 @@ function renderEntityCard(card) {
   const f = filters(), filt = isFiltering(f), all = card.issues || [], list = filt ? all.filter(i => match(i, f)) : all;
   const rels = (card.relations || []).map(r => {
     const o = r.s === card.id ? r.t : r.s;
-    return `<div class="rel">${r.s === card.id ? "→" : "←"} <a class="ent" data-ent="${esc(o)}">${esc(entLabel.get(o) || o)}</a> <span class="meta">(${esc((r.v || []).join(", "))})</span></div>`;
+    return `<div class="rel">${r.s === card.id ? "→" : "←"} <a class="ent" data-ent="${esc(o)}">${esc(entLabel.get(o) || o)}</a> <span class="meta">(${esc((r.v || []).join(", "))})</span>${LOCAL ? ` <button class="relDel" data-o="${esc(o)}" data-v="${esc(JSON.stringify(r.v || []))}" title="Supprimer cette relation (impacts puis confirmation)" style="padding:0 6px;font-size:11px">✖</button>` : ""}</div>`;
   }).join("");
   const p = $("panel");
   p.innerHTML = `<h2>${esc(card.label)}</h2><span class="badge">${esc(card.type)}</span>
     <div class="acts"><a class="badge" href="../graph/?e=${encodeURIComponent(card.label)}" target="_blank" rel="noopener">Ouvrir dans le graphe ↗</a>
-      <button id="entList">← Événements de la vue</button><button id="entDel" title="Voir les impacts d'une suppression ou d'une fusion, puis confirmer ou annuler">Supprimer…</button></div>
+      <button id="entList">← Événements de la vue</button>${LOCAL ? `<button id="entDel" title="Voir les impacts d'une suppression ou d'une fusion, puis confirmer ou annuler">Supprimer…</button>` : ""}</div>
     <h3>Fiche identité (bible/)</h3>${card.bible ? `<pre class="bio">${esc(card.bible.summary)}</pre><div class="meta">${esc(card.bible.path)}</div>` : '<p class="empty">Pas encore de fiche.</p>'}
     <h3>Relations (${(card.relations || []).length})</h3>${rels || '<p class="empty">Aucune relation nommée.</p>'}
     <h3>Anecdotes (${list.length}${filt ? ` / ${all.length} — filtres actifs` : ""})</h3>` +
-    (list.length ? list.slice(0, 500).map((ev, i) => `<div class="item" data-i="${i}"><div class="meta"><b>${esc(ev.d || "date ?")}</b> <span class="badge v-${esc(ev.v)}">${esc(VERIF[ev.v] || ev.v || "")}</span></div><div>${esc(ev.t)}</div></div>`).join("")
+    (list.length ? list.slice(0, 500).map((ev, i) => `<div class="item" data-i="${i}"><div class="meta"><b>${esc(ev.d || "date ?")}</b> <span class="badge ${esc(vClass(ev))}">${esc(vLabel(ev))}</span></div><div>${esc(ev.t)}</div></div>`).join("")
       : `<p class="empty">${filt ? "Aucune anecdote ne correspond aux filtres." : "Aucune."}</p>`);
   p.querySelectorAll(".item").forEach(el => el.onclick = () => showDetail(list[+el.dataset.i]));
   $("entList").onclick = () => { curEnt = null; showViewList(); };
-  $("entDel").onclick = () => simulateRemoval(card);
+  if (LOCAL) $("entDel").onclick = () => simulateRemoval(card);
+  p.querySelectorAll("button.relDel").forEach(b => b.onclick = () => AtlasActions.relation($("panel"),
+    { aLabel: card.label, bLabel: entLabel.get(b.dataset.o) || b.dataset.o, verbs: JSON.parse(b.dataset.v) },
+    { onCancel: () => renderEntityCard(card), onDone: () => setTimeout(() => location.reload(), 1500) }));
 }
 async function simulateRemoval(card) {
   panelMode = "sim";
   if (!gdata) gdata = await getJSON("../data/graph.json").catch(() => null);
-  const id = card.id, rels = card.relations || [], issues = card.issues || [];
+  const id = card.id, rels = card.relations || [];
   // neighbours whose only named relation is with this entity: they would become orphans (gate entite-orpheline)
   const nb = new Map();
   for (const ed of (gdata ? gdata.edges : [])) if (ed.k === "rel") {
@@ -470,26 +513,12 @@ async function simulateRemoval(card) {
   }
   const others = [...new Set(rels.map(r => r.s === id ? r.t : r.s))];
   const isolated = gdata ? others.filter(o => [...(nb.get(o) || [])].every(x => x === id)) : [];
-  const children = rels.filter(r => r.s === id && (r.via || []).includes("registre")).map(r => entLabel.get(r.t) || r.t);
-  const cmdFor = (merge, apply) => `python3 scripts/entity_remove.py "${card.label}"${merge ? ` --merge-into ${merge}` : ""}${apply ? " --apply" : ""}`;
-  $("panel").innerHTML = `<h2>Supprimer ${esc(card.label)} ?</h2>
-    <p class="meta">Impacts calculés sur la vue ; rien n'est modifié tant que la commande n'est pas lancée dans le dépôt (l'atlas est en lecture seule).</p>
-    <div class="bio"><ul>
-      <li><strong>${issues.length}</strong> ticket(s) le mentionnent : retiré de leur ligne « Entités » (ou remplacé par la cible d'une fusion).</li>
-      <li><strong>${rels.length}</strong> relation(s) disparaissent.</li>
-      <li><strong>${isolated.length}</strong> entité(s) deviendraient isolées${isolated.length ? " : " + isolated.map(o => esc(entLabel.get(o) || o)).join(", ") : ""}.</li>
-      ${children.length ? `<li>Filiation : ${children.length} enfant(s) perdent leur rattachement (${children.map(esc).join(", ")}), sauf fusion.</li>` : ""}
-      <li>Fiche bible : ${card.bible ? `<code>${esc(card.bible.path)}</code> supprimée, liens vers elle convertis en texte` : "aucune"}.</li>
-    </ul></div>
-    <h3>Fusionner plutôt dans… (optionnel)</h3><input id="simMerge" list="ents" placeholder="Entité cible (doublon, alias)" style="width:100%">
-    <h3>Tickets concernés</h3>${issues.slice(0, 50).map(i => `<div class="item" style="cursor:default"><div>${esc(i.t)}</div><div class="meta">${esc(i.id)}</div></div>`).join("") || '<p class="empty">Aucun.</p>'}
-    <div class="acts"><button id="simOk" class="danger">Confirmer</button><button id="simCancel">Annuler</button></div><div id="simCmd"></div>`;
-  const target = () => { const s = slugOf($("simMerge").value.trim()); return s && s !== id ? s : ""; };
-  $("simCancel").onclick = () => renderEntityCard(card);
-  $("simOk").onclick = () => {
-    const m = target(), apply = cmdFor(m, true); copy(apply);
-    $("simCmd").innerHTML = `<p>Commande copiée — à lancer à la racine du dépôt (sans <code>--apply</code> : simulation détaillée côté Beads), puis recharger la vue :</p>${cmd(cmdFor(m, false))}${cmd(apply)}`;
-  };
+  AtlasActions.entity($("panel"), { label: card.label }, {
+    datalist: "ents", resolveId: (v) => { const s = slugOf(v); return s && s !== id ? s : ""; },
+    isolated: isolated.map(o => entLabel.get(o) || o),
+    onCancel: () => renderEntityCard(card),
+    onDone: () => setTimeout(() => location.reload(), 1500),
+  });
 }
 
 // ---------- video mode ----------
@@ -498,33 +527,46 @@ async function setMode() {
   if (!src) { video = null; renderYears(); return fit(); }
   $("stats").textContent = "Chargement de l'épisode…";
   const items = (await sourceShard(src)).filter(x => x.k !== "verif").map(it => {
-    const s = tsToSec(it.ts); const ev = { id: it.id, t: it.t, d: it.d, k: it.k, ts: it.ts, v: (it.l || []).includes("verif=ok") ? "ok" : "a_verifier", src, th: (it.l || []).filter(l => l.startsWith("theme=")).map(l => l.slice(6)) };
+    const lbl = it.l || [];
+    const v = it.v || (lbl.includes("warning=infirme") ? "infirme" : lbl.includes("verif=ok") ? "ok" : lbl.includes("warning=a_verifier") ? "a_verifier" : "untagged");
+    const s = tsToSec(it.ts); const ev = { id: it.id, t: it.t, d: it.d, k: it.k, ts: it.ts, h: it.h ? 1 : 0, v, vn: it.vn || "", src, e: it.e || [],
+      th: it.th || lbl.filter(l => l.startsWith("theme=")).map(l => l.slice(6)) };
     return { ev, t: (s ?? 0) * 1000, lane: LANES.indexOf(it.k) < 0 ? 1 : LANES.indexOf(it.k) };
   }).sort((a, b) => a.t - b.t);
-  video = { src, items, max: Math.max(60000, ...items.map(i => i.t)) };
-  const meta = IDX.sources.find(s => s.id === src);
-  $("stats").textContent = `${items.length} extrait(s) · ${meta ? meta.label : src}`;
-  $("years").innerHTML = ""; $("undated").style.display = "none";
-  showList(items.map(i => i.ev), "Extraits dans l'ordre de la vidéo");
-  fit();
+  video = { src, all: items, items, max: Math.max(60000, ...items.map(i => i.t)) };
+  $("years").style.display = "none"; $("undated").style.display = "none";
+  view = { t0: -0.02 * video.max, t1: video.max * 1.02 + 1000 };  // episode scale before the first draw
+  applyVideoFilter();
 }
+// Episode mode: the toolbar filters apply to the points and to the list of extracts.
+function applyVideoFilter() {
+  const f = filters(), filt = isFiltering(f);
+  video.items = filt ? video.all.filter(e => match(e.ev, f)) : video.all;
+  const meta = IDX.sources.find(s => s.id === video.src);
+  $("stats").textContent = `${filt ? `${video.items.length} / ` : ""}${video.all.length} extrait(s) · ${meta ? meta.label : video.src}`;
+  if (["list", "view", ""].includes(panelMode)) showList(video.items.map(i => i.ev), `Extraits dans l'ordre de la vidéo${filt ? ` (${video.items.length} filtré(s))` : ""}`, "view");
+  draw();
+}
+function gotoYear(y) { const [a, c] = yearRange(y); const pad = (c - a) * .04; view = { t0: a - pad, t1: c + pad }; ensureVisibleYears(); }
 function renderYears() {
-  $("years").innerHTML = datedYears().map(([y, n]) => `<button data-y="${esc(y)}">${esc(y)} (${n})</button>`).join("");
-  $("years").querySelectorAll("button").forEach(b => b.onclick = () => { const [a, c] = yearRange(b.dataset.y); const pad = (c - a) * .04; view = { t0: a - pad, t1: c + pad }; ensureVisibleYears(); });
+  const sel = $("years");
+  sel.style.display = "";
+  sel.innerHTML = '<option value="">Année…</option>' + datedYears().slice().reverse().map(([y, n]) => `<option value="${esc(y)}">${esc(y)} (${n})</option>`).join("");
+  sel.onchange = () => { if (sel.value) gotoYear(sel.value); };
 }
 
 async function init() {
+  if (window.AtlasActions) LOCAL = (await AtlasActions.ready()).local;
   [IDX, CHAPTERS] = await Promise.all([getJSON("../data/timeline.json"), getJSON("../data/chapters.json").catch(() => ({}))]);
   buildId = IDX.build;
   for (const [slug, [label]] of Object.entries(IDX.entities || {})) { entLabel.set(slug, label); labelSlug.set(label.toLowerCase(), slug); }
   $("ents").innerHTML = [...entLabel.values()].sort().slice(0, 5000).map(l => `<option value="${esc(l)}">`).join("");
   $("fsrc").insertAdjacentHTML("beforeend", IDX.sources.map(s => `<option value="${esc(s.id)}">${esc([s.channel, s.pub, s.title].filter(Boolean).join(" · "))} (${s.n})</option>`).join(""));
-  $("legend").innerHTML = `● anecdote (couleur = thème : <span style="color:${THEME_COLORS.ia}">IA</span> <span style="color:${THEME_COLORS.tech}">tech</span> <span style="color:${THEME_COLORS.cyber}">cyber</span> <span style="color:${THEME_COLORS.politique}">politique</span>) · ◆ jalon bible · ▲ échéance · ■ idée humaine · contour seul = date imprécise`;
-  renderYears();
-  // first screen: the two most recent years, the rest loads when panned/zoomed into view
-  const ys = datedYears(), last = ys.slice(-2);
-  if (last.length) { const a = yearRange(last[0][0])[0], b = yearRange(last[last.length - 1][0])[1]; view = { t0: a - (b - a) * .03, t1: b + (b - a) * .03 }; }
-  await ensureVisibleYears();
+  $("legend").innerHTML = `● anecdote (couleur = thème : <span style="color:${THEME_COLORS.ia}">IA</span> <span style="color:${THEME_COLORS.tech}">tech</span> <span style="color:${THEME_COLORS.cyber}">cyber</span> <span style="color:${THEME_COLORS.politique}">politique</span>) · ◆ jalon bible · ▲ échéance · ■ idée humaine · contour seul = date imprécise · <span style="color:#f59e0b">◌</span> à vérifier / non vérifiable · <span style="color:#dc2626">◌</span> info humaine en attente`;
+  renderYears(); renderPending();
+  // first screen = « Réinitialiser » : no filter (browsers may restore stale form values on reload) and every year
+  ["q", "fent", "ftheme", "fkind", "fverif", "fchap", "fsrc"].forEach(id => { $(id).value = ""; $(id).autocomplete = "off"; });
+  await fit();
   $("bpanel").onclick = () => setPanel(document.body.classList.contains("nopanel"));
   $("pclose").onclick = () => setPanel(false);
   $("panel").addEventListener("click", (e) => { const a = e.target.closest("a.ent[data-ent]"); if (a) { e.preventDefault(); showEntity(a.dataset.ent); } });
@@ -532,13 +574,15 @@ async function init() {
   document.addEventListener("fullscreenchange", () => { $("bfull").textContent = document.fullscreenElement ? "⛶ Quitter le plein écran" : "⛶ Plein écran"; draw(); });
   $("zin").onclick = () => zoom(0.6); $("zout").onclick = () => zoom(1.6); $("zfit").onclick = fit;
   $("undated").onclick = () => showList(undated.map(x => x), `Événements sans date (${undated.length})`);
-  const onFilter = () => { if (panelMode === "entity" && curCard) renderEntityCard(curCard); if (!video) ensureVisibleYears(); };
+  const onFilter = () => { if (panelMode === "entity" && curCard) renderEntityCard(curCard); if (video) applyVideoFilter(); else ensureVisibleYears(); };
   let tmr = 0; const later = () => { clearTimeout(tmr); tmr = setTimeout(onFilter, 200); };
   ["q", "fent"].forEach(id => $(id).addEventListener("input", later));
   ["ftheme", "fkind", "fverif", "fchap"].forEach(id => $(id).addEventListener("change", onFilter));
   $("fsrc").addEventListener("change", setMode);
   $("breset").onclick = () => { ["q", "fent", "ftheme", "fkind", "fverif", "fchap", "fsrc"].forEach(id => $(id).value = ""); setMode(); };
   $("reload").onclick = () => location.reload();
+  // A deletion made in another Atlas tab: offer the reload at once instead of waiting for the 30 s poll.
+  try { new BroadcastChannel("atlas").onmessage = () => { $("banner").style.display = "block"; $("banner").firstChild.textContent = "Données modifiées dans un autre onglet (suppression). "; }; } catch (_) {}
   setInterval(async () => { try { const v = await getJSON("../data/version.json"); if (v.build !== buildId) $("banner").style.display = "block"; } catch (_) {} }, 30000);
   window.__atlasReady = true;
 }
