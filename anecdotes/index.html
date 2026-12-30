@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="fr">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Anecdotes</title>
+<style>
+  :root { --border:#e2e8f0; --muted:#64748b; --accent:#4f46e5; --soft:#f1f5f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; display:flex; gap:10px; align-items:center; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  header b { font-size:17px; } nav a { margin-right:12px; color:var(--accent); text-decoration:none; }
+  input, select, button { font:inherit; border:1px solid var(--border); border-radius:8px; padding:5px 8px; background:var(--surface); color:inherit; }
+  button { cursor:pointer; } button:hover { background:var(--soft); } button:disabled { opacity:.5; cursor:default; }
+  .pill { font-size:12px; color:var(--muted); background:var(--soft); border:1px solid var(--border); border-radius:999px; padding:2px 9px; }
+  main { max-width:1100px; margin:16px auto; padding:0 16px 80px; }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); background:var(--soft); cursor:pointer; user-select:none; white-space:nowrap; }
+  tr.row:hover { background:var(--soft); } tr.done td { opacity:.5; }
+  .meta { color:var(--muted); font-size:12px; }
+  .badge { font-size:11px; border-radius:6px; padding:1px 6px; margin-right:4px; border:1px solid var(--border); background:var(--soft); }
+  .zero { background:#3a1418; border-color:#7f1d1d; color:#fca5a5; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; }
+  .del { border-color:#fca5a5; color:#fca5a5; }
+  td.panel { background:var(--bg); }
+  .bio { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin:6px 0; font-size:13px; }
+  .md { max-height:520px; overflow:auto; padding:10px 16px; line-height:1.55; }
+  .md h4 { margin:12px 0 4px; font-size:14px; } .md h5 { margin:10px 0 3px; font-size:13px; color:var(--muted); }
+  .md ul { margin:4px 0 8px; padding-left:20px; } .md li { margin:3px 0; } .md p { margin:6px 0; }
+  .md code { background:rgba(127,127,127,.15); padding:0 4px; border-radius:4px; font-size:12px; }
+  .md a { color:var(--accent); overflow-wrap:anywhere; }
+  .bio ul { margin:4px 0; padding-left:18px; white-space:normal; }
+  .item { border:1px solid var(--border); border-radius:8px; padding:4px 8px; margin:4px 0; background:var(--surface); }
+  code.cmd { display:inline-block; background:#0f172a; color:#e2e8f0; padding:3px 8px; border-radius:6px; font-size:12px; cursor:pointer; }
+  #down { display:none; background:#3a1418; border:1px solid #7f1d1d; border-radius:10px; padding:10px 14px; margin:10px 0; }
+  .empty { color:var(--muted); }
+  .v-ok { background:#dcfce7; border-color:#86efac; } .v-nuance { background:#ecfccb; border-color:#bef264; } .v-nv { background:#e0e7ff; border-color:#a5b4fc; } .v-a_verifier { background:#fef9c3; border-color:#fde047; }
+  .v-infirme { background:#fee2e2; border-color:#fca5a5; } .v-humain { background:#f3e8ff; border-color:#d8b4fe; } .v-human { background:#ffedd5; border-color:#fb923c; color:#fdba74; }
+  blockquote { margin:6px 0; padding:6px 10px; border-left:3px solid var(--accent); background:var(--soft); white-space:pre-wrap; }
+  .md h3 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:12px 0 4px; }
+</style>
+<style data-theme>/* Atlas dark theme, shared by every view: inlined before </head> by atlas.py render_views (wins over each view's own <style>). */
+:root { color-scheme:dark; --bg:#0b1220; --surface:#111a2e; --soft:#17223a; --border:#24314d; --border2:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#8ab4f8; --future:#c4a5f5; --bar:#4b5f86;
+        --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+html, body { background:var(--bg); color:var(--text); }
+header { background:var(--surface) !important; border-color:var(--border) !important; }
+header > b, header > h1 { text-transform:uppercase; letter-spacing:.04em; font-weight:800; }
+nav a, a { color:var(--accent); }
+input, select, button, textarea { background:var(--surface); color:var(--text); border-color:var(--border); }
+button:hover { background:var(--soft); }
+input::placeholder { color:#64748b; }
+th { background:var(--soft) !important; color:var(--muted); border-color:var(--border) !important; }
+td { border-color:var(--border) !important; }
+tr.row:hover, tr:hover > td { background:rgba(138,180,248,.06); }
+h1 { text-transform:uppercase; letter-spacing:.02em; font-weight:800; }
+h2 small, .meta, .muted { color:var(--muted); }
+blockquote { background:var(--soft) !important; border-left-color:var(--accent) !important; }
+code { background:#020617; color:#e2e8f0; border-radius:4px; }
+.pill { background:var(--soft) !important; border-color:var(--border) !important; color:var(--muted) !important; }
+.badge { background:var(--soft); border-color:var(--border); color:var(--text); }
+/* light verdict / status chips keep their pastel colour: dark text on them */
+[style*="background:#fef9c3"], [style*="background: #fef9c3"] { color:#0f172a !important; }
+.badge.zero { background:#3a1418 !important; border-color:#7f1d1d !important; color:#fca5a5 !important; }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:#24314d; border-radius:6px; } ::-webkit-scrollbar-track { background:transparent; }
+/* verdict / status chips: tinted dark chips, same meaning as the light palette */
+.v-ok { background:#14532d !important; border-color:#166534 !important; color:#bbf7d0 !important; }
+.v-nuance { background:#365314 !important; border-color:#4d7c0f !important; color:#d9f99d !important; }
+.v-a_verifier { background:#713f12 !important; border-color:#a16207 !important; color:#fef08a !important; }
+.v-infirme { background:#7f1d1d !important; border-color:#b91c1c !important; color:#fecaca !important; }
+.v-nv { background:#312e81 !important; border-color:#4338ca !important; color:#c7d2fe !important; }
+.v-humain { background:#581c87 !important; border-color:#7e22ce !important; color:#e9d5ff !important; }
+.v-human { background:#7c2d12 !important; border-color:#c2410c !important; color:#fed7aa !important; }
+.v-untagged { background:var(--soft) !important; color:var(--muted) !important; }
+
+/* ---------- responsive (every view) ---------- */
+header nav { display:flex; flex-wrap:wrap; gap:2px 12px; } header nav a { margin-right:0 !important; }
+td.acts { white-space:nowrap; }
+.acts button, .acts a.badge { padding:3px 9px !important; font-size:12px !important; margin:2px 2px 2px 0; }
+main { max-width:100%; }
+@media (max-width: 900px) {
+  header { flex-wrap:wrap; } header input, header select { flex:1 1 150px; min-width:0; max-width:100%; }
+  /* list tables (one row per item) become stacked cards */
+  table:has(tr.row) thead { display:none; }
+  table:has(tr.row), table:has(tr.row) tbody, table:has(tr.row) tr, table:has(tr.row) td { display:block; width:100% !important; }
+  table:has(tr.row) tr.row { border:1px solid var(--border); border-radius:10px; margin:8px 0; padding:8px 10px; background:var(--surface); }
+  table:has(tr.row) td { border:none !important; padding:2px 0 !important; }
+  table:has(tr.row) td.acts { white-space:normal; padding-top:6px !important; }
+  /* numeric tables scroll horizontally instead of overflowing the page */
+  table:not(:has(tr.row)) { display:block; overflow-x:auto; max-width:100%; }
+}
+/* long URLs / identifiers never widen the page */
+p, li, td, blockquote, pre, .why, .card, .bio, .item, .meta, .md { overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; }
+@media (max-width: 700px) {
+  .flow { flex-direction:column; overflow-x:visible !important; } .flow .arrow { transform:rotate(90deg); align-self:center; }
+  .row { grid-template-columns:1fr !important; gap:4px !important; } .row .n { text-align:left !important; }
+}
+/* ---------- header: title + nav, then one clean filter / search row (every view) ---------- */
+header { display:block !important; padding:10px 18px 12px !important; }
+header .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; }
+header .hrow > b, header .hrow > h1 { margin:0 !important; font-size:16px; }
+header .hrow nav a { font-size:14px; padding:3px 0; opacity:.9; } header .hrow nav a:hover { opacity:1; text-decoration:underline; }
+header .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+header .filters:empty { display:none; }
+.filters input:not([type="number"]):not([type="checkbox"]), .filters select, .filters button, .filters label.pill {
+  height:34px; border-radius:9px; font-size:13px; border:1px solid var(--border); background-color:var(--soft); color:var(--text); }
+.filters input:not([type="number"]):not([type="checkbox"]) { flex:1 1 240px; max-width:420px; padding:0 12px 0 34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:11px center; background-size:15px; }
+.filters select { -webkit-appearance:none; appearance:none; padding:0 30px 0 12px; max-width:240px; min-width:0; flex:0 1 auto; text-overflow:ellipsis; cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 9px center; background-size:14px; }
+.filters select option { background:var(--surface); color:var(--text); }
+/* an active filter stands out */
+.filters select:has(option:checked:not([value=""])) { border-color:var(--accent); color:#dbeafe; background-color:#14244a; }
+.filters input:not([type="number"]):not([type="checkbox"]):not(:placeholder-shown) { border-color:var(--accent); background-color:#14244a; }
+.filters input:focus, .filters select:focus, .filters button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.filters button { padding:0 12px; background-color:var(--surface); cursor:pointer; white-space:nowrap; }
+.filters button:hover { border-color:var(--accent); }
+.filters button[aria-pressed="true"] { background-color:#1d3a6e; border-color:var(--accent); color:#dbeafe; }
+.filters label.pill { display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:9px !important; }
+.filters > .pill:last-child, .filters > span.pill { margin-left:auto; height:auto; padding:4px 11px; border-radius:999px !important; font-size:12px; }
+@media (max-width: 700px) {
+  .filters select { flex:1 1 140px; max-width:none; } .filters input:not([type="number"]):not([type="checkbox"]) { flex:1 1 100%; max-width:none; }
+  .filters > .pill:last-child, .filters > span.pill { margin-left:0; }
+}
+header .hrow > b, header .hrow > h1 { text-transform:uppercase; letter-spacing:.04em; font-weight:800; white-space:nowrap; }
+.filters label.pill { white-space:nowrap; flex:none; }
+
+/* ---------- shared event chips + full-page detail (atlas_detail.js) ---------- */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .chip { display:inline-flex; align-items:center; gap:5px; font:600 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:var(--soft); color:#cbd5e1; white-space:nowrap; }
+  .chip i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .chip.c-ok { background:#0f2f1f; border-color:#166534; color:#86efac; } .chip.c-nuance { background:#24300f; border-color:#4d7c0f; color:#bef264; }
+  .chip.c-av { background:#33260a; border-color:#a16207; color:#fde047; } .chip.c-nv { background:#1e1b4b; border-color:#4338ca; color:#a5b4fc; }
+  .chip.c-infirme { background:#3a1418; border-color:#b91c1c; color:#fca5a5; } .chip.c-humain { background:#2e1442; border-color:#7e22ce; color:#d8b4fe; }
+  .chip.c-human { background:#3a1d0c; border-color:#c2410c; color:#fdba74; } .chip.c-kind { color:var(--text); }
+  .more { display:block; margin:14px auto; }
+  /* full-page detail */
+  #ov { position:fixed; inset:0; z-index:50; background:var(--bg); overflow:auto; display:none; }
+  body.ovopen { overflow:hidden; } body.ovopen #ov { display:block; }
+  .ovbar { position:sticky; top:0; z-index:2; display:flex; gap:8px; align-items:center; padding:10px 18px; background:rgba(11,18,32,.96); border-bottom:1px solid var(--border); }
+  .ovbar .sp { flex:1; }
+  .dp { max-width:1200px; margin:0 auto; padding:22px 22px 60px; }
+  .dpd { font:13px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .dp h1 { font-size:30px; line-height:1.25; margin:6px 0 12px; text-transform:none; letter-spacing:0; font-weight:750; }
+  .dpgrid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:28px; margin-top:22px; }
+  .dp h3 { font:12px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:22px 0 8px; }
+  .dp h3:first-child { margin-top:0; }
+  .dpmain { font-size:16px; line-height:1.65; } .dpmain p { margin:6px 0; } .dpmain ul { margin:6px 0; padding-left:20px; } .dpmain li { margin:3px 0; }
+  .dp blockquote { font-size:17px; line-height:1.6; padding:12px 16px; border-radius:0 10px 10px 0; white-space:normal; }
+  .dpside { border-left:1px solid var(--border); padding-left:24px; font-size:14px; }
+  .dpside .chips { margin-bottom:4px; }
+  .src a { display:block; padding:6px 0; border-bottom:1px solid var(--border); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .src a b { color:var(--text); font-weight:600; } .src a span { color:var(--muted); }
+  .dp details { margin-top:14px; border:1px solid var(--border); border-radius:10px; padding:8px 12px; background:var(--surface); }
+  .dp details summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  .cmt { border-top:1px solid var(--border); padding:8px 0; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+  .hbox { background:#3a2410; border:1px solid #9a5b1f; border-radius:10px; padding:10px 14px; margin:10px 0; }
+  .listen { display:inline-flex; gap:6px; align-items:center; margin-top:6px; font-size:14px; }
+  .srccard { font-size:16px; line-height:1.65; }  /* sober, like « Ce qui est dit »: no frame */
+  .sct { font-size:16px; font-weight:600; color:var(--text); } .scm { color:var(--muted); font-size:14px; }
+  .scl { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; margin-top:2px; font-size:14px; }
+  .playbtn { font-weight:600; } .sclink { color:var(--muted); }
+  .dp blockquote.md p { margin:6px 0; } .dp blockquote.md ul { margin:6px 0; padding-left:20px; }
+  .said { font-size:16px; line-height:1.65; color:#cbd5e1; }
+  @media (max-width: 1000px) { .dpgrid { grid-template-columns:1fr; } .dpside { border-left:none; padding-left:0; border-top:1px solid var(--border); padding-top:16px; } }
+@media (max-width: 700px) { .dp { padding:14px 14px 50px; } .dp h1 { font-size:23px; } }
+  .ev { display:block; width:100%; text-align:left; border:1px solid var(--border); border-radius:12px; background:var(--surface); padding:12px 16px; margin:8px 0; cursor:pointer; color:var(--text); font:inherit; }
+  .ev:hover, .ev:focus-visible { border-color:var(--accent); background:#152039; outline:none; }
+  .evd { font:12px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .evt { font-size:17px; line-height:1.4; margin:3px 0 8px; }
+button.danger { background:#b91c1c; color:#fff; border-color:#b91c1c; } button.danger:hover { background:#dc2626; }
+.more { display:block; margin:10px auto; }
+.kids { display:flex; flex-wrap:wrap; gap:8px; } .kids a { display:inline-flex; gap:6px; align-items:center; padding:4px 8px 4px 4px; border:1px solid var(--border); border-radius:999px; text-decoration:none; color:var(--text); font-size:13px; }
+.kids a:hover { border-color:var(--accent); }
+
+/* ---------- list tables: aligned chips and action buttons ---------- */
+td { vertical-align:top; } td.nowrap, .nowrap { white-space:nowrap; }
+td.acts { width:1%; white-space:nowrap; }
+.abar { display:flex; gap:6px; align-items:center; flex-wrap:nowrap; }
+.abar > button, .abar > a.abtn { display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 10px !important; margin:0 !important;
+  font-size:12px !important; line-height:1; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); text-decoration:none; white-space:nowrap; }
+.abar > a.abtn:hover, .abar > button:hover { border-color:var(--accent); }
+.abar > button[aria-expanded="true"] { background:#1d3a6e; border-color:var(--accent); color:#dbeafe; }
+.abar > button.del { color:#fca5a5; border-color:#7f1d1d; }
+td .chips { flex-wrap:wrap; }
+.dp.inline { max-width:none; padding:6px 4px 10px; } .dp.inline .dpgrid { margin-top:4px; }
+.sheet.md { font-size:14px; line-height:1.6; } .sheet.md ul { padding-left:18px; }
+@media (max-width: 900px) { td.acts { width:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><b>Atlas · Anecdotes</b>
+  <nav><a href="../">Accueil</a><a href="../graph/">Graphe</a><a href="../timeline/">Timeline</a><a href="../stats/">Statistiques</a><a href="../bible/">Bible</a><a href="../pipeline/">Pipeline</a></nav></div>
+  <div class="filters">
+  <input id="q" placeholder="Rechercher (titre, citation, rectification, entité)…" size="32" autofocus>
+  <select id="fsrc" style="max-width:320px"><option value="">Toutes les sources</option></select>
+  <select id="fkind"><option value="">Tous types</option><option value="anecdote">Anecdotes</option><option value="echeance">Échéances</option><option value="idee_humain">Idées humaines</option></select>
+  <select id="fv"><option value="">Tous verdicts</option><option value="ok">Vérifié (tous)</option><option value="ok_c">Vérifié · vrai</option><option value="ok_n">Vérifié · nuancé</option><option value="nv">Non vérifiable</option><option value="a_verifier">À vérifier</option><option value="humain">Témoignage validé</option><option value="infirme">Infirmé</option></select>
+  <select id="fth"><option value="">Tous thèmes</option><option value="ia">IA</option><option value="tech">Tech</option><option value="cyber">Cyber</option><option value="politique">Politique</option></select>
+  <label class="pill"><input type="checkbox" id="fclosed"> clos inclus</label>
+  <span class="pill" id="stats">Chargement…</span>
+  </div>
+</header>
+<main>
+  <div id="down"></div>
+  <table><thead><tr><th data-k="t">Anecdote</th><th data-k="d">Date</th><th data-k="v">Verdict</th><th data-k="srcl">Source</th><th data-k="ne">Entités</th><th>Actions</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="6" class="empty">Chargement…</td></tr></tbody></table>
+</main>
+
+<script>// Shared full-page detail of an event (timeline, graph): readable chips, Markdown, short links.
+// Inlined by atlas.py build (<!-- COMMON:atlas_detail.js -->). Configure with AtlasDetail.configure({...}).
+(() => {
+"use strict";
+const cfg = { sources: () => [], shard: async () => [], entLabel: (n) => n, chapters: () => [], local: () => false,
+  onOpen: () => {}, onClose: () => {}, onDeleted: () => location.reload(), onEntity: null };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "#";
+const cmd = (t) => `<code class="cmd" title="Cliquer pour copier">${esc(t)}</code>`;
+const THEME_COLORS = { ia:"#818cf8", tech:"#2dd4bf", cyber:"#fb7185", politique:"#fbbf24" };
+const DELETABLE = new Set(["anecdote", "echeance", "idee_humain"]);
+function ov() { let el = $("ov"); if (!el) { el = document.createElement("div"); el.id = "ov"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); document.body.appendChild(el); } return el; }
+// ---------- readable chips, dates, titles ----------
+const MON = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const MONTH_FULL = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+function fmtDate(d) {
+  const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(d || ""); if (!m) return "date inconnue";
+  return [m[3] ? String(+m[3]) : "", m[2] ? MON[+m[2] - 1] : "", m[1]].filter(Boolean).join(" ");
+}
+const cleanTitle = (t) => String(t || "").replace(/^\[[^\]]+\]\s*/, "").replace(/^\d{4}(?:-\d{2}){0,2}(?:\s*[–-]\s*\d{4}(?:-\d{2}){0,2})?\s*[—:-]\s*/, "");
+const KIND_CHIP = { anecdote: "Anecdote", echeance: "Échéance", idee_humain: "Idée", bible: "Jalon bible" };
+const THEME_LABEL = { ia: "IA", tech: "Tech", cyber: "Cyber", politique: "Politique" };
+const FV = { c: ["✓ Vérifié", "c-ok", "Confirmé"], n: ["≈ Nuancé", "c-nuance", "Vérifié, avec nuances"], i: ["✗ Infirmé", "c-infirme", "Contredit par les sources"], nv: ["∅ Non vérifiable", "c-nv", "Aucune source n'a permis de trancher"] };
+function verdictChip(x) {
+  if (x.k === "bible") return "";
+  const fv = x.fv || (x.fc && x.fc.v);
+  const hist = (code, note) => { const [t, c, tip] = FV[code]; return `<span class="chip ${c}" title="${esc(tip)} — ${esc(note)}">${t}</span>`; };
+  if (x.v === "humain" && fv === "nv") return hist("nv", "dernier verdict du fact-checker") + '<span class="chip c-humain" title="Témoignage validé par l\'auteur, à citer avec attribution">✍ Témoignage</span>';
+  if ((x.v === "untagged" || x.v === "a_verifier" || !x.v) && FV[fv]) return hist(fv, "dernier verdict de l'historique, ticket pas encore validé");
+  const [t, c, tip] = x.v === "ok" ? (x.vn === "n" ? ["≈ Nuancé", "c-nuance", "Vérifié, avec nuances"] : ["✓ Vérifié", "c-ok", "Confirmé par le fact-checker"])
+    : x.v === "infirme" ? ["✗ Infirmé", "c-infirme", "Contredit par les sources"] : x.v === "nv" ? ["∅ Non vérifiable", "c-nv", "Aucune source n'a permis de trancher"]
+    : x.v === "a_verifier" ? ["? À vérifier", "c-av", "Pas encore vérifié"] : x.v === "humain" ? ["✍ Témoignage", "c-humain", "Témoignage validé, à citer avec attribution"] : ["—", "", ""];
+  return `<span class="chip ${c}" title="${esc(tip)}">${t}</span>`;
+}
+const hist0 = (code) => { const [t, c] = FV[code]; return `<span class="chip ${c}">${t}</span>`; };
+function chips(x, short) {
+  const th = (x.th || []).map(t => `<span class="chip"><i style="background:${THEME_COLORS[t] || "#64748b"}"></i>${esc(THEME_LABEL[t] || t)}</span>`).join("");
+  return `<div class="chips">${verdictChip(x)}<span class="chip c-kind">${esc(KIND_CHIP[x.k] || x.k)}</span>${th}${x.h ? '<span class="chip c-human" title="Info humaine transmise, en attente du fact-checker">✍ Info en attente</span>' : ""}${!short && (cfg.chapters(x.id) || []).length ? '<span class="chip c-ok">Dans un chapitre</span>' : ""}</div>`;
+}
+// Markdown (escape first); bare URLs become short « domaine / chemin… » links
+function shortUrl(u) {
+  try { const x = new URL(u), path = (x.pathname + x.search).replace(/\/$/, "").replace(/^\//, "");
+    if (/(^|\.)(bing|google)\./.test(x.hostname) && /search|news/.test(x.pathname)) return `recherche ${x.hostname.replace(/^www\./, "")}`;
+    return x.hostname.replace(/^www\./, "") + (path ? " / " + (path.length > 38 ? path.slice(0, 36) + "…" : path) : ""); } catch (_) { return u; }
+}
+function mdInline(txt) {
+  return esc(txt)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (m, l, h) => `<a href="${h}" target="_blank" rel="noopener noreferrer">${l}</a>`)
+    .replace(/(^|[\s|(;:])(https?:\/\/[^\s<|)]+?)([.,;]?(?=[\s)|]|$))/g, (m, pre, u, tail) => `${pre}<a href="${u}" title="${u}" target="_blank" rel="noopener noreferrer">${esc(shortUrl(u.replace(/&amp;/g, "&")))}</a>${tail}`);
+}
+function md(src) {
+  const out = []; let list = false;
+  const close = () => { if (list) { out.push("</ul>"); list = false; } };
+  for (const raw of String(src || "").split("\n")) {
+    const l = raw.trimEnd(); let m;
+    if (!l.trim()) { close(); continue; }
+    if ((m = l.match(/^#{1,6}\s+(.*)$/))) { close(); out.push(`<p><strong>${mdInline(m[1])}</strong></p>`); continue; }
+    if ((m = l.match(/^\s*[-*+]\s+(.*)$/))) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${mdInline(m[1])}</li>`); continue; }
+    close(); out.push(`<p>${mdInline(l)}</p>`);
+  }
+  close(); return out.join("");
+}
+
+// URLs removed from a text (they are shown as links elsewhere): « Sources consultées : … » lines, (url, url) groups, bare URLs
+function stripUrls(src) {
+  // balanced parentheses stay in the URL (wiki/Rubin_(microarchitecture)), an enclosing « (url, url) » does not
+  const urls = [], URL_RE = /https?:\/\/(?:[^\s<>"'()\[\]|]|\([^\s<>"'()]*\))+/g;
+  const grab = (t) => { (t.match(URL_RE) || []).forEach(u => urls.push(u.replace(/[.,;:!?]+$/, ""))); };
+  const out = [];
+  for (let line of String(src || "").split("\n")) {
+    grab(line);
+    line = line.replace(URL_RE, "").replace(/\s*\(\s*(?:voir\s*:?)?\s*(?:[,;]\s*)*\)/gi, "").replace(/\s+([,;.])/g, "$1").replace(/[,;]\s*([.;,]|$)/g, "$1").replace(/ {2,}/g, " ");
+    // labels left without content once their URLs are gone (« Reprises lues :; », « Sources lues ::;;. »), agent signatures
+    line = line.replace(/\s*\|?\s*agent=\S+/g, "").replace(/([:;,])(\s*[:;,])+/g, "$1")
+      .replace(/(^|[.;]\s+|\s)[\p{L}][\p{L}' ]{1,30}\s*:\s*[;,]?\s*(?=$|[.;]|\()/gu, "$1").replace(/\(\s*\)/g, "").replace(/\s+([.;,])/g, "$1").replace(/ {2,}/g, " ")
+      .replace(/(^|[.;]\s+|\s)[\p{L}][\p{L}' ]{1,30}\s*:\s*(?=\p{Lu}[\p{L}' ]{1,30}\s*:)/gu, "$1");  // empty label right before another one
+    line = line.replace(/[;,]?\s*\b(voir|cf\.?)\s*[.;]?\s*$/i, ".").replace(/([.;:])\.$/, "$1");
+    line = line.replace(/^(\s*(?:[-*]\s+)?)[.;,:]+\s*/, "$1");  // leading punctuation left by a removed sentence
+    if (!line.trim() || /^\s*[-*]?\s*(voir|cf\.?)?\s*[,;:.]*\s*$/i.test(line)) continue;
+    // « Sources consultées / vérifiées / web : » left empty once its URLs are gone
+    if (/^\s*[-*]?\s*(\*\*)?\s*(sources?|liens?|références?)\b[^:]{0,40}:\s*(\*\*)?\s*[.;]?\s*$/i.test(line)) continue;
+    out.push(line);
+  }
+  return { text: out.join("\n").trim(), urls };
+}
+
+// ---------- full-page detail ----------
+let OV = { list: [], i: 0 };
+function closeDetail() { document.body.classList.remove("ovopen"); ov().innerHTML = ""; cfg.onClose(); }
+async function openDetail(list, i) {
+  OV = { list, i: Math.max(0, i) };
+  const ev = list[OV.i]; if (!ev) return;
+  cfg.onOpen(ev);
+  document.body.classList.add("ovopen");
+  const ovEl = ov();
+  const bar = `<div class="ovbar"><button id="ovx" title="Fermer (Échap)">✕ Fermer</button><span class="sp"></span>${list.length > 1 ? `<span class="meta">${OV.i + 1} / ${list.length}</span><button id="ovp" ${OV.i ? "" : "disabled"} title="Précédent (←)">‹ Précédent</button><button id="ovn" ${OV.i < list.length - 1 ? "" : "disabled"} title="Suivant (→)">Suivant ›</button>` : ""}</div>`;
+  ovEl.innerHTML = bar + '<div class="dp"><p class="empty">Chargement…</p></div>';
+  ovEl.scrollTop = 0;
+  const wire = () => {
+    $("ovx").onclick = closeDetail;
+    if ($("ovp")) $("ovp").onclick = () => openDetail(OV.list, OV.i - 1);
+    if ($("ovn")) $("ovn").onclick = () => openDetail(OV.list, OV.i + 1);
+  };
+  wire();
+  let html;
+  if (ev.k === "bible") {
+    html = `<div class="dpd">${esc(fmtDate(ev.d))}</div><h1>${esc(cleanTitle(ev.t))}</h1>${chips(ev)}
+      <div class="dpgrid"><div class="dpmain"><h3>Jalon de la fiche bible</h3>${md(ev.n)}</div>
+      <div class="dpside"><h3>Fiche</h3><div class="meta">${esc(ev.path)}</div>${entitiesBlock(ev.e || [], [])}
+      ${(ev.deps || []).length ? `<h3>Tickets sources</h3><div class="meta">${ev.deps.map(esc).join("<br>")}</div>` : ""}</div></div>`;
+  } else {
+    let it = (await cfg.shard(ev.src)).find(x => x.id === ev.id);
+    if (!it && ev.src) it = (await cfg.shard("")).find(x => x.id === ev.id);
+    if (OV.list[OV.i] !== ev) return;  // navigated meanwhile
+    if (!it) { ovEl.querySelector(".dp").innerHTML = '<p class="empty">Détail introuvable.</p>'; return; }
+    html = bodyHTML(ev, it, { header: true, actions: true });
+  }
+  ovEl.querySelector(".dp").innerHTML = html;
+  if ($("evDelDetail")) $("evDelDetail").onclick = () => AtlasActions.issue($("ovact"), { id: ev.id, kind: ev.k }, { onCancel: () => openDetail(OV.list, OV.i), onDone: () => { closeDetail(); setTimeout(cfg.onDeleted, 1200); } });
+  if ($("evHint")) $("evHint").onclick = () => AtlasActions.hint($("ovact"), { id: ev.id, title: ev.t }, { onCancel: () => openDetail(OV.list, OV.i), onDone: () => setTimeout(() => openDetail(OV.list, OV.i), 1200) });
+}
+// Body of an event detail (full page, or inline in a table row): Limites, Source, Vérification, Interprétation, Ce qui est dit + side column.
+function factsOf(it) {
+  const fc = it.fc || {};
+  const plainKey = /^(rectification|résultat|resultat|conclusion|rectification \/ limites|limites?|rectification \/ résultat.*|résultat \/ rectification|conclusion \/ rectification)$/i;
+  const bullets = (rows) => rows.map(([k, v]) => `- ${k && !plainKey.test(k.trim()) ? `**${k.replace(/\s*\(si [^)]*\)/i, "")}** : ` : ""}${v}`).join("\n");
+  const norm = (t) => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/[^\p{L}\p{N}]+/gu, "").toLowerCase();
+  // the ticket's « Rectification factuelle » only when it adds something to the history digest (often the same text)
+  const digest = norm(bullets([...(fc.rectif || []), ...(fc.limites || [])]));
+  const rKey = norm(it.r).slice(0, 80);
+  const rAdds = it.r && !(rKey && digest.includes(rKey));
+  // Vérification: the fact-checker's findings (last verdict comment), else the ticket's « Rectification factuelle »
+  const dbl = Array.isArray(fc.doublon) ? fc.doublon : fc.doublon ? ["Doublon", fc.doublon] : null;
+  const verifRaw = [dbl ? `- **${dbl[0].replace(/book_ai_creation-/g, "")}** : ${dbl[1]}` : "", (fc.rectif || []).length ? bullets(fc.rectif) : (rAdds ? it.r : ""),
+    fc.date ? `- **Date vérifiée** : ${fc.date}` : ""].filter(Boolean).join("\n");
+  const { text: verif, urls: verifUrls } = stripUrls(verifRaw);
+  const { text: limites, urls: limUrls } = stripUrls(bullets(fc.limites || []));
+  verifUrls.push(...limUrls, ...stripUrls(it.r).urls);
+  const kids = (fc.children || []).length ? `<h3>Découpée en ${fc.children.length} anecdote${fc.children.length > 1 ? "s" : ""}</h3><div class="kids">${fc.children.map(([cid, code]) =>
+    `<a href="../anecdotes/?q=${encodeURIComponent(cid)}" target="_blank" rel="noopener">${FV[code] ? hist0(code) : ""}<span>${esc(cid.replace(/^book_ai_creation-/, ""))}</span></a>`).join("")}</div>` : "";
+  return { limites, verif, kids, urls: verifUrls, affirm: fc.affirm || "" };
+}
+// Limites + Vérification (+ split idea) only: the Tri cards
+function factsHTML(it) {
+  const f = factsOf(it);
+  return `${f.limites ? `<h3>Limites</h3><blockquote class="md">${md(f.limites)}</blockquote>` : ""}${f.verif ? `<h3>Vérification</h3><blockquote class="md">${md(f.verif)}</blockquote>` : ""}${f.kids}`;
+}
+function bodyHTML(ev, it, o = {}) {
+  const meta = cfg.sources().find(s => s.id === (ev.src || it.src));
+  const srcName = meta ? [meta.channel, meta.title].filter(Boolean).join(" — ") : "";
+  // interpretation without the lines repeated in the side column (entities, relations)
+  const interp = String(it.n || "").split("\n").filter(l => !/^\s*-\s*(Entités|Relations entités)\s*:/i.test(l)).join("\n").trim();
+  // verification text without its URLs: they are listed (clickable) in the « Sources » column
+  const fc = it.fc || {}, { limites, verif, kids, urls: verifUrls } = factsOf(it);
+  const webSources = [...new Set([...(it.u || []), ...verifUrls])];
+  const ytShort = it.yt ? shortUrl(it.yt.replace(/&t=\d+s?$/, "")) : "";
+  return `${o.header ? `<div class="dpd">${esc(fmtDate(it.d || ev.d))}${it.p && it.p !== "day" ? ` · ${it.p === "month" ? "mois" : it.p === "year" ? "année" : "date approximative"}` : ""}</div>
+    <h1>${esc(cleanTitle(it.t))}</h1>${chips({ ...ev, ...it, src: ev.src })}` : ""}
+    ${it.h ? `<div class="hbox"><b>✍ Info humaine en attente du fact-checker</b><br>${esc(it.h)}</div>` : ""}
+    <div class="dpgrid"><div class="dpmain">
+      ${limites ? `<h3>Limites</h3><blockquote class="md">${md(limites)}</blockquote>` : ""}
+      ${meta ? `<h3>Source</h3><div class="srccard">
+        <div class="sct">${esc(meta.title || meta.label || meta.id)}</div>
+        <div class="scm">${esc(meta.channel || "")}${meta.pub ? ` · publié ${esc(fmtDate(meta.pub))}` : ""}</div>
+        ${it.yt ? `<div class="scl"><a class="playbtn" href="${esc(safeUrl(it.yt))}" target="_blank" rel="noopener noreferrer">▶ Écouter à ${esc(it.ts)}</a>
+          <a class="sclink" href="${esc(safeUrl(it.yt))}" target="_blank" rel="noopener noreferrer" title="${esc(it.yt)}">${esc(ytShort)}</a></div>` : ""}
+      </div>` : ""}
+      ${verif ? `<h3>Vérification</h3><blockquote class="md">${md(verif)}</blockquote>` : ""}
+      ${kids}
+      ${interp ? `<h3>Interprétation</h3>${md(interp)}` : ""}
+      ${it.q ? `<h3>Ce qui est dit</h3><p class="said">« ${esc(it.q.trim())} »</p>` : ""}
+    </div>
+    <div class="dpside">
+      ${entitiesBlock(it.e || [], it.rel || [])}
+      ${webSources.length ? `<h3>Sources (${webSources.length})</h3><div class="src">${webSources.map(u => { const s2 = shortUrl(u), k = s2.indexOf(" / ");
+          return `<a href="${esc(safeUrl(u))}" title="${esc(u)}" target="_blank" rel="noopener noreferrer"><b>${esc(k < 0 ? s2 : s2.slice(0, k))}</b>${k < 0 ? "" : `<span> / ${esc(s2.slice(k + 3))}</span>`}</a>`; }).join("")}</div>` : ""}
+      ${(cfg.chapters(ev.id) || []).length ? `<h3>Chapitres</h3>${esc(cfg.chapters(ev.id).join(", "))}` : ""}
+      <h3>Référence</h3><div class="meta">${esc(it.id)}${srcName ? `<br>${esc(srcName)}` : ""}</div>
+      ${(it.c || []).length ? `<details><summary>Historique du fact-check (${it.c.length} commentaire${it.c.length > 1 ? "s" : ""})</summary>${it.c.map(c => `<div class="cmt"><div class="meta">${esc(c.author)} · ${esc(c.created_at)}</div>${md(c.text)}</div>`).join("")}</details>` : ""}
+      ${o.actions && cfg.local() ? `<details><summary>Commandes</summary>${cmd(`bd show ${ev.id} && bd comments ${ev.id}`)}${cmd(`python3 scripts/timeline.py set-date ${ev.id} <AAAA-MM-JJ> --precision day`)}</details>` : ""}
+      ${o.actions && cfg.local() && DELETABLE.has(ev.k) ? '<div class="acts"><button id="evHint" title="Nom mal transcrit, info connue : transmettre au fact-checker">✍ Corriger / informer…</button><button id="evDelDetail" class="danger">Supprimer…</button></div><div id="ovact"></div>' : ""}
+    </div></div>`;
+}
+function entitiesBlock(ents, rels) {
+  const chip = (n) => `<a class="chip ent" data-ent="${esc(n)}" href="../graph/?e=${encodeURIComponent(cfg.entLabel(n))}" ${cfg.onEntity ? "" : 'target="_blank" rel="noopener"'} title="Ouvrir dans le graphe">${esc(cfg.entLabel(n))}</a>`;
+  return (ents.length ? `<h3>Entités (${ents.length})</h3><div class="chips">${ents.map(chip).join("")}</div>` : "")
+    + (rels.length ? `<h3>Relations</h3>${rels.map(([a, b, v]) => `<div class="rel">${esc(a)} <span class="meta">${esc(v)}</span> → ${esc(b)}</div>`).join("")}` : "");
+}
+document.addEventListener("keydown", (e) => {
+  if (!document.body.classList.contains("ovopen")) return;
+  if (e.key === "Escape") closeDetail();
+  else if (e.key === "ArrowLeft" && OV.i > 0) openDetail(OV.list, OV.i - 1);
+  else if (e.key === "ArrowRight" && OV.i < OV.list.length - 1) openDetail(OV.list, OV.i + 1);
+});
+
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("#ov a.ent[data-ent]");
+  if (a && cfg.onEntity) { e.preventDefault(); closeDetail(); cfg.onEntity(a.dataset.ent); }
+});
+window.AtlasDetail = { bodyHTML, factsHTML, configure: (o) => Object.assign(cfg, o), open: openDetail, close: closeDetail, isOpen: () => document.body.classList.contains("ovopen"),
+  chips, verdictChip, fmtDate, cleanTitle, md, mdInline, shortUrl, stripUrls, MONTH_FULL, THEME_COLORS };
+})();
+</script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "#";
+const VERIF = { ok: "vérifié", nv: "non vérifiable", a_verifier: "à vérifier", humain: "témoignage validé", infirme: "infirmé", untagged: "—" };
+// verified tickets: « vrai » (CONFIRMÉ) or « nuancé » (NUANCÉ) from the fact-checker's last verdict
+const vLabel = (x) => x.v === "ok" ? (x.vn === "c" ? "vérifié · vrai" : x.vn === "n" ? "vérifié · nuancé" : "vérifié") : (VERIF[x.v] || x.v || "");
+const vClass = (x) => x.v === "ok" && x.vn === "n" ? "v-nuance" : `v-${x.v}`;
+const vMatch = (x, f) => f === "ok_c" ? x.v === "ok" && x.vn === "c" : f === "ok_n" ? x.v === "ok" && x.vn === "n" : x.v === f;
+const KIND = { anecdote: "anecdote", echeance: "échéance", idee_humain: "idée" };
+document.addEventListener("click", (e) => { const c = e.target.closest("code.cmd"); if (c && navigator.clipboard) navigator.clipboard.writeText(c.textContent); });
+// Minimal, escape-first Markdown (same rules as the graph panel); links to other sheets open their entity.
+function mdInline(txt) {
+  return esc(txt)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+      const stem = decodeURIComponent(href).split("/").pop().replace(/\.md$/, "");
+            return /^https?:/.test(href) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+    })
+    .replace(/(^|[\s|(])(https?:\/\/[^\s<|)]+?)([.,;]?(?=[\s)|]|$))/g, (m, pre, u, tail) => `${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${tail}`);
+}
+function md(src) {
+  const out = []; let list = false;
+  const close = () => { if (list) { out.push("</ul>"); list = false; } };
+  for (const raw of String(src || "").split("\n")) {
+    const l = raw.trimEnd(); let m;
+    if (!l.trim()) { close(); continue; }
+    if ((m = l.match(/^(#{2,6})\s+(.*)$/))) { close(); const h = m[1].length === 2 ? 4 : 5; out.push(`<h${h}>${mdInline(m[2])}</h${h}>`); continue; }
+    if ((m = l.match(/^\s*[-*+]\s+(.*)$/))) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${mdInline(m[1])}</li>`); continue; }
+    close(); out.push(`<p>${mdInline(l)}</p>`);
+  }
+  close(); return out.join("");
+}
+let ITEMS = [], SOURCES = new Map(), SRCMETA = new Map(), sortKey = "d", sortDir = -1;
+let LOCAL = false;  // local viewer: correction / deletion; the public export is read-only (verified facts only)
+const srcName = (id) => SOURCES.get(id) || id || "—";
+
+function render() {
+  const q = fold($("q").value.trim()), src = $("fsrc").value, kind = $("fkind").value, v = $("fv").value, th = $("fth").value, closed = $("fclosed").checked;
+  const list = ITEMS.filter(it => !it.gone && (closed || it.s !== "closed") && (!src || it.src === src) && (!kind || it.k === kind)
+      && (!v || vMatch(it, v)) && (!th || (it.th || []).includes(th))
+      && (!q || fold(`${it.t} ${it.id} ${it.q} ${it.r} ${(it.e || []).join(" ")}`).includes(q)))
+    .sort((a, b) => (typeof a[sortKey] === "number" ? a[sortKey] - b[sortKey] : fold(a[sortKey]).localeCompare(fold(b[sortKey]))) * sortDir);
+  $("stats").textContent = `${list.length} / ${ITEMS.filter(i => !i.gone).length}`;
+  $("rows").innerHTML = list.slice(0, 500).map(it => `<tr class="row" data-id="${esc(it.id)}">
+      <td><b>${esc(AtlasDetail.cleanTitle(it.t))}</b>${it.s === "closed" ? '<div class="meta">clos</div>' : ""}</td>
+      <td class="meta nowrap">${esc(it.d ? AtlasDetail.fmtDate(it.d) : "—")}</td>
+      <td>${AtlasDetail.chips(it, true)}</td>
+      <td class="meta">${esc(it.srcl)}${it.ts ? ` @${esc(it.ts)}` : ""}</td>
+      <td>${it.ne}</td>
+      <td class="acts"><div class="abar"><button data-a="see" aria-expanded="false">Voir</button>
+        ${LOCAL ? `<button data-a="hint" title="Nom mal transcrit, info connue : transmettre au fact-checker">✍ Corriger</button>
+        <button class="del" data-a="del" title="Supprimer (impacts puis confirmation)">🗑</button>` : ""}</div></td></tr>`).join("")
+    + (list.length > 500 ? `<tr><td colspan="6" class="meta">… ${list.length - 500} autre(s) : affiner la recherche</td></tr>` : "")
+    || '<tr><td colspan="6" class="empty">Aucune anecdote.</td></tr>';
+  $("rows").querySelectorAll("tr.row").forEach(tr => {
+    const it = ITEMS.find(x => x.id === tr.dataset.id);
+    const panel = () => {
+      let p = tr.nextElementSibling;
+      if (!p || !p.classList.contains("prow")) { p = document.createElement("tr"); p.className = "prow"; p.innerHTML = '<td colspan="6" class="panel"><div></div></td>'; tr.after(p); }
+      return p.querySelector("div");
+    };
+    const close = () => { const p = tr.nextElementSibling; if (p && p.classList.contains("prow")) p.remove(); };
+    const done = (msg, gone = true) => { if (gone) it.gone = true; tr.classList.add("done"); tr.querySelector(".acts").innerHTML = `<span class="meta">${esc(msg)}</span>`; };
+    tr.querySelector('[data-a="see"]').onclick = (e) => {
+      const btn = e.currentTarget, open = btn.getAttribute("aria-expanded") === "true";
+      document.querySelectorAll('#rows tr.prow').forEach(r => r.remove());
+      document.querySelectorAll('#rows [data-a="see"]').forEach(b => { b.setAttribute("aria-expanded", "false"); b.textContent = "Voir"; });
+      if (open) return;  // second click closes
+      btn.setAttribute("aria-expanded", "true"); btn.textContent = "Fermer";
+      panel().innerHTML = `<div class="dp inline">${AtlasDetail.bodyHTML(it, it, { header: false, actions: false })}</div>`;
+    };
+    if (!LOCAL) return;
+    tr.querySelector('[data-a="hint"]').onclick = () => AtlasActions.hint(panel(), { id: it.id, title: it.t }, { onCancel: close, onDone: () => done("✓ Info transmise au fact-checker", false) });
+    tr.querySelector('[data-a="del"]').onclick = () => AtlasActions.issue(panel(), { id: it.id, kind: it.k }, { onCancel: close, onDone: () => done("✓ Supprimée") });
+  });
+}
+
+async function init() {
+  LOCAL = !!window.AtlasActions && (await AtlasActions.ready()).local;
+  AtlasDetail.configure({ sources: () => [...SOURCES.keys()].map(id => SRCMETA.get(id) || { id }), local: () => LOCAL });
+  if (!LOCAL) {  // public, read-only: only fact-checked items are published, verdict filters reduce to « vérifié »
+    [...$("fv").options].forEach(o => { if (o.value && !o.value.startsWith("ok")) o.remove(); });
+    [...$("fkind").options].forEach(o => { if (o.value === "idee_humain") o.remove(); });
+  } else if (!(await AtlasActions.ready()).service) {
+    $("down").style.display = "block";
+    $("down").innerHTML = `Service d'action arrêté : correction et suppression ne fonctionneront pas. À lancer à la racine du dépôt : <code class="cmd" title="Cliquer pour copier">${esc(AtlasActions.api.start)}</code>`;
+  }
+  const idx = await (await fetch("../data/timeline.json", { cache: "no-cache" })).json();
+  (idx.sources || []).forEach(s => { SOURCES.set(s.id, [s.channel, s.pub, s.title].filter(Boolean).join(" · ")); SRCMETA.set(s.id, s); });
+  const shards = await Promise.all((idx.sources || []).map(s => s.id).map(id =>
+    fetch(`../data/sources/${encodeURIComponent(id)}.json`, { cache: "no-cache" }).then(r => r.ok ? r.json() : []).then(l => l.map(it => ({ ...it, src: id === "_sans_source" ? "" : id }))).catch(() => [])));
+  ITEMS = shards.flat().filter(it => ["anecdote", "echeance", "idee_humain"].includes(it.k)).map(it => ({ ...it, srcl: srcName(it.src), ne: (it.e || []).length, d: it.d || "" }));
+  const counts = {}; ITEMS.forEach(i => counts[i.src] = (counts[i.src] || 0) + 1);
+  $("fsrc").insertAdjacentHTML("beforeend", (idx.sources || []).filter(s => counts[s.id]).map(s => `<option value="${esc(s.id)}">${esc(srcName(s.id))} (${counts[s.id]})</option>`).join(""));
+  document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { sortDir = sortKey === th.dataset.k ? -sortDir : 1; sortKey = th.dataset.k; render(); });
+  $("q").oninput = render; ["fsrc", "fkind", "fv", "fth", "fclosed"].forEach(id => $(id).onchange = render);
+  // deep link from the Pipeline tab: ?q=<ticket id> (closed tickets included so discarded facts are found)
+  const qp = new URLSearchParams(location.search).get("q");
+  if (qp) { $("q").value = qp; $("fclosed").checked = true; }
+  try { new BroadcastChannel("atlas").onmessage = () => { $("down").style.display = "block"; $("down").innerHTML = 'Données modifiées dans un autre onglet. <button onclick="location.reload()">Recharger</button>'; }; } catch (_) {}
+  render();
+  window.__atlasReady = true;
+}
+init().catch(err => { $("stats").textContent = "Erreur : " + err.message; console.error(err); });
+</script>
+</body>
+</html>

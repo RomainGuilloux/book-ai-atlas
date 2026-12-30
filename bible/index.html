@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="fr">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Fiches bible</title>
+<style>
+  :root { --border:#e2e8f0; --muted:#64748b; --accent:#4f46e5; --soft:#f1f5f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; display:flex; gap:10px; align-items:center; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  header b { font-size:17px; } nav a { margin-right:12px; color:var(--accent); text-decoration:none; }
+  input, select, button { font:inherit; border:1px solid var(--border); border-radius:8px; padding:5px 8px; background:var(--surface); color:inherit; }
+  button { cursor:pointer; } button:hover { background:var(--soft); } button:disabled { opacity:.5; cursor:default; }
+  .pill { font-size:12px; color:var(--muted); background:var(--soft); border:1px solid var(--border); border-radius:999px; padding:2px 9px; }
+  main { max-width:1100px; margin:16px auto; padding:0 16px 80px; }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); background:var(--soft); cursor:pointer; user-select:none; white-space:nowrap; }
+  tr.row:hover { background:var(--soft); } tr.done td { opacity:.5; }
+  .meta { color:var(--muted); font-size:12px; }
+  .badge { font-size:11px; border-radius:6px; padding:1px 6px; margin-right:4px; border:1px solid var(--border); background:var(--soft); }
+  .zero { background:#3a1418; border-color:#7f1d1d; color:#fca5a5; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; }
+  .del { border-color:#fca5a5; color:#fca5a5; }
+  td.panel { background:var(--bg); }
+  .bio { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 10px; margin:6px 0; font-size:13px; }
+  .md { max-height:520px; overflow:auto; padding:10px 16px; line-height:1.55; }
+  .md h4 { margin:12px 0 4px; font-size:14px; } .md h5 { margin:10px 0 3px; font-size:13px; color:var(--muted); }
+  .md ul { margin:4px 0 8px; padding-left:20px; } .md li { margin:3px 0; } .md p { margin:6px 0; }
+  .md code { background:rgba(127,127,127,.15); padding:0 4px; border-radius:4px; font-size:12px; }
+  .md a { color:var(--accent); overflow-wrap:anywhere; }
+  .bio ul { margin:4px 0; padding-left:18px; white-space:normal; }
+  .item { border:1px solid var(--border); border-radius:8px; padding:4px 8px; margin:4px 0; background:var(--surface); }
+  code.cmd { display:inline-block; background:#0f172a; color:#e2e8f0; padding:3px 8px; border-radius:6px; font-size:12px; cursor:pointer; }
+  #down { display:none; background:#3a1418; border:1px solid #7f1d1d; border-radius:10px; padding:10px 14px; margin:10px 0; }
+  .empty { color:var(--muted); }
+</style>
+<style data-theme>/* Atlas dark theme, shared by every view: inlined before </head> by atlas.py render_views (wins over each view's own <style>). */
+:root { color-scheme:dark; --bg:#0b1220; --surface:#111a2e; --soft:#17223a; --border:#24314d; --border2:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#8ab4f8; --future:#c4a5f5; --bar:#4b5f86;
+        --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+html, body { background:var(--bg); color:var(--text); }
+header { background:var(--surface) !important; border-color:var(--border) !important; }
+header > b, header > h1 { text-transform:uppercase; letter-spacing:.04em; font-weight:800; }
+nav a, a { color:var(--accent); }
+input, select, button, textarea { background:var(--surface); color:var(--text); border-color:var(--border); }
+button:hover { background:var(--soft); }
+input::placeholder { color:#64748b; }
+th { background:var(--soft) !important; color:var(--muted); border-color:var(--border) !important; }
+td { border-color:var(--border) !important; }
+tr.row:hover, tr:hover > td { background:rgba(138,180,248,.06); }
+h1 { text-transform:uppercase; letter-spacing:.02em; font-weight:800; }
+h2 small, .meta, .muted { color:var(--muted); }
+blockquote { background:var(--soft) !important; border-left-color:var(--accent) !important; }
+code { background:#020617; color:#e2e8f0; border-radius:4px; }
+.pill { background:var(--soft) !important; border-color:var(--border) !important; color:var(--muted) !important; }
+.badge { background:var(--soft); border-color:var(--border); color:var(--text); }
+/* light verdict / status chips keep their pastel colour: dark text on them */
+[style*="background:#fef9c3"], [style*="background: #fef9c3"] { color:#0f172a !important; }
+.badge.zero { background:#3a1418 !important; border-color:#7f1d1d !important; color:#fca5a5 !important; }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:#24314d; border-radius:6px; } ::-webkit-scrollbar-track { background:transparent; }
+/* verdict / status chips: tinted dark chips, same meaning as the light palette */
+.v-ok { background:#14532d !important; border-color:#166534 !important; color:#bbf7d0 !important; }
+.v-nuance { background:#365314 !important; border-color:#4d7c0f !important; color:#d9f99d !important; }
+.v-a_verifier { background:#713f12 !important; border-color:#a16207 !important; color:#fef08a !important; }
+.v-infirme { background:#7f1d1d !important; border-color:#b91c1c !important; color:#fecaca !important; }
+.v-nv { background:#312e81 !important; border-color:#4338ca !important; color:#c7d2fe !important; }
+.v-humain { background:#581c87 !important; border-color:#7e22ce !important; color:#e9d5ff !important; }
+.v-human { background:#7c2d12 !important; border-color:#c2410c !important; color:#fed7aa !important; }
+.v-untagged { background:var(--soft) !important; color:var(--muted) !important; }
+
+/* ---------- responsive (every view) ---------- */
+header nav { display:flex; flex-wrap:wrap; gap:2px 12px; } header nav a { margin-right:0 !important; }
+td.acts { white-space:nowrap; }
+.acts button, .acts a.badge { padding:3px 9px !important; font-size:12px !important; margin:2px 2px 2px 0; }
+main { max-width:100%; }
+@media (max-width: 900px) {
+  header { flex-wrap:wrap; } header input, header select { flex:1 1 150px; min-width:0; max-width:100%; }
+  /* list tables (one row per item) become stacked cards */
+  table:has(tr.row) thead { display:none; }
+  table:has(tr.row), table:has(tr.row) tbody, table:has(tr.row) tr, table:has(tr.row) td { display:block; width:100% !important; }
+  table:has(tr.row) tr.row { border:1px solid var(--border); border-radius:10px; margin:8px 0; padding:8px 10px; background:var(--surface); }
+  table:has(tr.row) td { border:none !important; padding:2px 0 !important; }
+  table:has(tr.row) td.acts { white-space:normal; padding-top:6px !important; }
+  /* numeric tables scroll horizontally instead of overflowing the page */
+  table:not(:has(tr.row)) { display:block; overflow-x:auto; max-width:100%; }
+}
+/* long URLs / identifiers never widen the page */
+p, li, td, blockquote, pre, .why, .card, .bio, .item, .meta, .md { overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; }
+@media (max-width: 700px) {
+  .flow { flex-direction:column; overflow-x:visible !important; } .flow .arrow { transform:rotate(90deg); align-self:center; }
+  .row { grid-template-columns:1fr !important; gap:4px !important; } .row .n { text-align:left !important; }
+}
+/* ---------- header: title + nav, then one clean filter / search row (every view) ---------- */
+header { display:block !important; padding:10px 18px 12px !important; }
+header .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; }
+header .hrow > b, header .hrow > h1 { margin:0 !important; font-size:16px; }
+header .hrow nav a { font-size:14px; padding:3px 0; opacity:.9; } header .hrow nav a:hover { opacity:1; text-decoration:underline; }
+header .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+header .filters:empty { display:none; }
+.filters input:not([type="number"]):not([type="checkbox"]), .filters select, .filters button, .filters label.pill {
+  height:34px; border-radius:9px; font-size:13px; border:1px solid var(--border); background-color:var(--soft); color:var(--text); }
+.filters input:not([type="number"]):not([type="checkbox"]) { flex:1 1 240px; max-width:420px; padding:0 12px 0 34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:11px center; background-size:15px; }
+.filters select { -webkit-appearance:none; appearance:none; padding:0 30px 0 12px; max-width:240px; min-width:0; flex:0 1 auto; text-overflow:ellipsis; cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 9px center; background-size:14px; }
+.filters select option { background:var(--surface); color:var(--text); }
+/* an active filter stands out */
+.filters select:has(option:checked:not([value=""])) { border-color:var(--accent); color:#dbeafe; background-color:#14244a; }
+.filters input:not([type="number"]):not([type="checkbox"]):not(:placeholder-shown) { border-color:var(--accent); background-color:#14244a; }
+.filters input:focus, .filters select:focus, .filters button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.filters button { padding:0 12px; background-color:var(--surface); cursor:pointer; white-space:nowrap; }
+.filters button:hover { border-color:var(--accent); }
+.filters button[aria-pressed="true"] { background-color:#1d3a6e; border-color:var(--accent); color:#dbeafe; }
+.filters label.pill { display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:9px !important; }
+.filters > .pill:last-child, .filters > span.pill { margin-left:auto; height:auto; padding:4px 11px; border-radius:999px !important; font-size:12px; }
+@media (max-width: 700px) {
+  .filters select { flex:1 1 140px; max-width:none; } .filters input:not([type="number"]):not([type="checkbox"]) { flex:1 1 100%; max-width:none; }
+  .filters > .pill:last-child, .filters > span.pill { margin-left:0; }
+}
+header .hrow > b, header .hrow > h1 { text-transform:uppercase; letter-spacing:.04em; font-weight:800; white-space:nowrap; }
+.filters label.pill { white-space:nowrap; flex:none; }
+
+/* ---------- shared event chips + full-page detail (atlas_detail.js) ---------- */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .chip { display:inline-flex; align-items:center; gap:5px; font:600 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:var(--soft); color:#cbd5e1; white-space:nowrap; }
+  .chip i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .chip.c-ok { background:#0f2f1f; border-color:#166534; color:#86efac; } .chip.c-nuance { background:#24300f; border-color:#4d7c0f; color:#bef264; }
+  .chip.c-av { background:#33260a; border-color:#a16207; color:#fde047; } .chip.c-nv { background:#1e1b4b; border-color:#4338ca; color:#a5b4fc; }
+  .chip.c-infirme { background:#3a1418; border-color:#b91c1c; color:#fca5a5; } .chip.c-humain { background:#2e1442; border-color:#7e22ce; color:#d8b4fe; }
+  .chip.c-human { background:#3a1d0c; border-color:#c2410c; color:#fdba74; } .chip.c-kind { color:var(--text); }
+  .more { display:block; margin:14px auto; }
+  /* full-page detail */
+  #ov { position:fixed; inset:0; z-index:50; background:var(--bg); overflow:auto; display:none; }
+  body.ovopen { overflow:hidden; } body.ovopen #ov { display:block; }
+  .ovbar { position:sticky; top:0; z-index:2; display:flex; gap:8px; align-items:center; padding:10px 18px; background:rgba(11,18,32,.96); border-bottom:1px solid var(--border); }
+  .ovbar .sp { flex:1; }
+  .dp { max-width:1200px; margin:0 auto; padding:22px 22px 60px; }
+  .dpd { font:13px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .dp h1 { font-size:30px; line-height:1.25; margin:6px 0 12px; text-transform:none; letter-spacing:0; font-weight:750; }
+  .dpgrid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:28px; margin-top:22px; }
+  .dp h3 { font:12px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:22px 0 8px; }
+  .dp h3:first-child { margin-top:0; }
+  .dpmain { font-size:16px; line-height:1.65; } .dpmain p { margin:6px 0; } .dpmain ul { margin:6px 0; padding-left:20px; } .dpmain li { margin:3px 0; }
+  .dp blockquote { font-size:17px; line-height:1.6; padding:12px 16px; border-radius:0 10px 10px 0; white-space:normal; }
+  .dpside { border-left:1px solid var(--border); padding-left:24px; font-size:14px; }
+  .dpside .chips { margin-bottom:4px; }
+  .src a { display:block; padding:6px 0; border-bottom:1px solid var(--border); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .src a b { color:var(--text); font-weight:600; } .src a span { color:var(--muted); }
+  .dp details { margin-top:14px; border:1px solid var(--border); border-radius:10px; padding:8px 12px; background:var(--surface); }
+  .dp details summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  .cmt { border-top:1px solid var(--border); padding:8px 0; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+  .hbox { background:#3a2410; border:1px solid #9a5b1f; border-radius:10px; padding:10px 14px; margin:10px 0; }
+  .listen { display:inline-flex; gap:6px; align-items:center; margin-top:6px; font-size:14px; }
+  .srccard { font-size:16px; line-height:1.65; }  /* sober, like « Ce qui est dit »: no frame */
+  .sct { font-size:16px; font-weight:600; color:var(--text); } .scm { color:var(--muted); font-size:14px; }
+  .scl { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; margin-top:2px; font-size:14px; }
+  .playbtn { font-weight:600; } .sclink { color:var(--muted); }
+  .dp blockquote.md p { margin:6px 0; } .dp blockquote.md ul { margin:6px 0; padding-left:20px; }
+  .said { font-size:16px; line-height:1.65; color:#cbd5e1; }
+  @media (max-width: 1000px) { .dpgrid { grid-template-columns:1fr; } .dpside { border-left:none; padding-left:0; border-top:1px solid var(--border); padding-top:16px; } }
+@media (max-width: 700px) { .dp { padding:14px 14px 50px; } .dp h1 { font-size:23px; } }
+  .ev { display:block; width:100%; text-align:left; border:1px solid var(--border); border-radius:12px; background:var(--surface); padding:12px 16px; margin:8px 0; cursor:pointer; color:var(--text); font:inherit; }
+  .ev:hover, .ev:focus-visible { border-color:var(--accent); background:#152039; outline:none; }
+  .evd { font:12px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .evt { font-size:17px; line-height:1.4; margin:3px 0 8px; }
+button.danger { background:#b91c1c; color:#fff; border-color:#b91c1c; } button.danger:hover { background:#dc2626; }
+.more { display:block; margin:10px auto; }
+.kids { display:flex; flex-wrap:wrap; gap:8px; } .kids a { display:inline-flex; gap:6px; align-items:center; padding:4px 8px 4px 4px; border:1px solid var(--border); border-radius:999px; text-decoration:none; color:var(--text); font-size:13px; }
+.kids a:hover { border-color:var(--accent); }
+
+/* ---------- list tables: aligned chips and action buttons ---------- */
+td { vertical-align:top; } td.nowrap, .nowrap { white-space:nowrap; }
+td.acts { width:1%; white-space:nowrap; }
+.abar { display:flex; gap:6px; align-items:center; flex-wrap:nowrap; }
+.abar > button, .abar > a.abtn { display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 10px !important; margin:0 !important;
+  font-size:12px !important; line-height:1; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); text-decoration:none; white-space:nowrap; }
+.abar > a.abtn:hover, .abar > button:hover { border-color:var(--accent); }
+.abar > button[aria-expanded="true"] { background:#1d3a6e; border-color:var(--accent); color:#dbeafe; }
+.abar > button.del { color:#fca5a5; border-color:#7f1d1d; }
+td .chips { flex-wrap:wrap; }
+.dp.inline { max-width:none; padding:6px 4px 10px; } .dp.inline .dpgrid { margin-top:4px; }
+.sheet.md { font-size:14px; line-height:1.6; } .sheet.md ul { padding-left:18px; }
+@media (max-width: 900px) { td.acts { width:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><b>Atlas · Fiches bible</b>
+  <nav><a href="../">Accueil</a><a href="../graph/">Graphe</a><a href="../timeline/">Timeline</a><a href="../stats/">Statistiques</a><a href="../anecdotes/">Anecdotes</a><a href="../pipeline/">Pipeline</a></nav></div>
+  <div class="filters">
+  <input id="q" placeholder="Rechercher une fiche (nom, contenu)…" size="30" autofocus>
+  <select id="fdir"><option value="">Tous types</option></select>
+  <select id="fsrc" style="max-width:340px"><option value="">Toutes les sources</option></select>
+  <select id="fuse"><option value="">Toutes</option><option value="0">Jamais citées (0 mention)</option><option value="low">Peu citées (≤ 1)</option><option value="nograph">Hors graphe</option></select>
+  <span class="pill" id="stats">Chargement…</span>
+  </div>
+</header>
+<main>
+  <div id="down"></div>
+  <table><thead><tr><th data-k="label">Fiche</th><th data-k="dir">Type</th><th data-k="n">Mentions</th><th data-k="refs">Tickets cités</th><th>Actions</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="5" class="empty">Chargement…</td></tr></tbody></table>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Minimal, escape-first Markdown (same rules as the graph panel); links to other sheets open their entity.
+function mdInline(txt) {
+  return esc(txt)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+      const stem = decodeURIComponent(href).split("/").pop().replace(/\.md$/, "");
+      const sh = SHEETS.find(x => x.slug === stem);
+      if (sh) return `<a href="../graph/?e=${encodeURIComponent(sh.label)}" target="_blank" rel="noopener" title="Ouvrir dans le graphe">${label}</a>`;
+      return /^https?:/.test(href) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>` : label;
+    })
+    .replace(/(^|[\s|(])(https?:\/\/[^\s<|)]+?)([.,;]?(?=[\s)|]|$))/g, (m, pre, u, tail) => `${pre}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>${tail}`);
+}
+function md(src) {
+  const out = []; let list = false;
+  const close = () => { if (list) { out.push("</ul>"); list = false; } };
+  for (const raw of String(src || "").split("\n")) {
+    const l = raw.trimEnd(); let m;
+    if (!l.trim()) { close(); continue; }
+    if ((m = l.match(/^(#{2,6})\s+(.*)$/))) { close(); const h = m[1].length === 2 ? 4 : 5; out.push(`<h${h}>${mdInline(m[2])}</h${h}>`); continue; }
+    if ((m = l.match(/^\s*[-*+]\s+(.*)$/))) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${mdInline(m[1])}</li>`); continue; }
+    close(); out.push(`<p>${mdInline(l)}</p>`);
+  }
+  close(); return out.join("");
+}
+let SHEETS = [], SOURCES = new Map(), sortKey = "label", sortDir = 1;
+let LOCAL = false;  // local viewer: deletions; the public export is read-only
+const srcName = (id) => SOURCES.get(id) || id;
+document.addEventListener("click", (e) => { const c = e.target.closest("code.cmd"); if (c && navigator.clipboard) navigator.clipboard.writeText(c.textContent); });
+
+function render() {
+  const q = fold($("q").value.trim()), dir = $("fdir").value, use = $("fuse").value, src = $("fsrc").value;
+  const list = SHEETS.filter(s => !s.gone && (!dir || s.dir === dir) && (!src || (src === "_none" ? !(s.src || []).length : (s.src || []).includes(src)))
+      && (!use || (use === "0" ? s.n === 0 : use === "low" ? s.n <= 1 : !s.graph))
+      && (!q || fold(`${s.label} ${s.slug} ${s.summary}`).includes(q)))
+    .sort((a, b) => (typeof a[sortKey] === "number" ? a[sortKey] - b[sortKey] : fold(a[sortKey]).localeCompare(fold(b[sortKey]))) * sortDir);
+  $("stats").textContent = `${list.length} / ${SHEETS.filter(s => !s.gone).length} fiches`;
+  $("rows").innerHTML = list.slice(0, 400).map(s => `<tr class="row" data-slug="${esc(s.slug)}">
+      <td><b>${esc(s.label)}</b></td>
+      <td><span class="badge">${esc(s.dir)}</span>${(s.src || []).length ? `<div class="meta" title="${esc(s.src.map(srcName).join("\n"))}">${s.src.length} source(s)</div>` : ""}</td>
+      <td><span class="badge ${s.n ? "" : "zero"}">${s.n}</span>${s.graph ? "" : '<span class="badge zero">hors graphe</span>'}</td>
+      <td>${s.refs}</td>
+      <td class="acts"><div class="abar"><button data-a="see" aria-expanded="false">Voir</button>${s.id ? `<a class="abtn" href="../graph/?e=${encodeURIComponent(s.label)}" target="_blank" rel="noopener" title="Ouvrir dans le graphe">Graphe ↗</a>` : ""}
+        ${LOCAL ? `<button class="del" data-a="sheet" title="Supprimer le fichier, garder l'entité">🗑 Fiche</button>
+        ${s.id ? '<button class="del" data-a="entity" title="Supprimer l\'entité : fiche, registre, mentions dans les tickets">🗑 Entité</button>' : ""}` : ""}</div></td></tr>`).join("")
+    + (list.length > 400 ? `<tr><td colspan="5" class="meta">… ${list.length - 400} autre(s) : affiner la recherche</td></tr>` : "")
+    || '<tr><td colspan="5" class="empty">Aucune fiche.</td></tr>';
+  $("rows").querySelectorAll("tr.row").forEach(tr => {
+    const s = SHEETS.find(x => x.slug === tr.dataset.slug);
+    const panel = () => {
+      let p = tr.nextElementSibling;
+      if (!p || !p.classList.contains("prow")) { p = document.createElement("tr"); p.className = "prow"; p.innerHTML = '<td colspan="5" class="panel"><div></div></td>'; tr.after(p); }
+      return p.querySelector("div");
+    };
+    const close = () => { const p = tr.nextElementSibling; if (p && p.classList.contains("prow")) p.remove(); };
+    const done = (msg) => { s.gone = true; tr.classList.add("done"); tr.querySelector(".acts").innerHTML = `<span class="meta">${esc(msg)}</span>`; };
+    tr.querySelector('[data-a="see"]').onclick = (e) => {
+      const btn = e.currentTarget, open = btn.getAttribute("aria-expanded") === "true";
+      document.querySelectorAll('#rows tr.prow').forEach(r => r.remove());
+      document.querySelectorAll('#rows [data-a="see"]').forEach(b => { b.setAttribute("aria-expanded", "false"); b.textContent = "Voir"; });
+      if (open) return;  // second click closes
+      btn.setAttribute("aria-expanded", "true"); btn.textContent = "Fermer";
+      panel().innerHTML = `<div class="sheet md">${md(s.summary)}</div>`;
+    };
+    if (!LOCAL) return;
+    tr.querySelector('[data-a="sheet"]').onclick = () => AtlasActions.sheet(panel(), s, { onCancel: close, onDone: () => done("✓ Fiche supprimée, entité conservée") });
+    const eb = tr.querySelector('[data-a="entity"]');
+    if (eb) eb.onclick = () => AtlasActions.entity(panel(), { label: s.label }, { onCancel: close, onDone: () => done("✓ Entité supprimée") });
+  });
+}
+
+async function init() {
+  LOCAL = !!window.AtlasActions && (await AtlasActions.ready()).local;
+  if (LOCAL && !(await AtlasActions.ready()).service) {
+    $("down").style.display = "block";
+    $("down").innerHTML = `Service d'action arrêté : la suppression ne fonctionnera pas. À lancer à la racine du dépôt : <code class="cmd" title="Cliquer pour copier">${esc(AtlasActions.api.start)}</code>`;
+  }
+  SHEETS = await (await fetch("../data/bible.json", { cache: "no-cache" })).json();
+  const idx = await (await fetch("../data/timeline.json", { cache: "no-cache" })).json();
+  (idx.sources || []).forEach(s => SOURCES.set(s.id, [s.channel, s.pub, s.title].filter(Boolean).join(" · ")));
+  const counts = {}; SHEETS.forEach(s => (s.src || []).forEach(e => counts[e] = (counts[e] || 0) + 1));
+  $("fsrc").insertAdjacentHTML("beforeend", (idx.sources || []).filter(s => counts[s.id]).map(s => `<option value="${esc(s.id)}">${esc(srcName(s.id))} (${counts[s.id]})</option>`).join("")
+    + `<option value="_none">Sans source (${SHEETS.filter(s => !(s.src || []).length).length})</option>`);
+  $("fdir").insertAdjacentHTML("beforeend", [...new Set(SHEETS.map(s => s.dir))].sort().map(d => `<option value="${esc(d)}">${esc(d)} (${SHEETS.filter(s => s.dir === d).length})</option>`).join(""));
+  document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => { sortDir = sortKey === th.dataset.k ? -sortDir : 1; sortKey = th.dataset.k; render(); });
+  ["q"].forEach(id => $(id).oninput = render); ["fdir", "fuse", "fsrc"].forEach(id => $(id).onchange = render);
+  render();
+  window.__atlasReady = true;
+}
+init().catch(err => { $("stats").textContent = "Erreur : " + err.message; console.error(err); });
+</script>
+</body>
+</html>

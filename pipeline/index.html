@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="fr">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas · Pipeline</title>
+<style>
+  :root { --border:#e2e8f0; --muted:#64748b; --accent:#4f46e5; --soft:#f1f5f9;
+          --ecartee:#ef4444; --attente:#f59e0b; --bloquee:#a855f7; --prete:#22c55e; --reservee:#3b82f6; --utilisee:#0f766e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--text); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; display:flex; gap:10px; align-items:center; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap; }
+  header b { font-size:17px; } nav a { margin-right:12px; color:var(--accent); text-decoration:none; }
+  .pill { font-size:12px; color:var(--muted); background:var(--soft); border:1px solid var(--border); border-radius:999px; padding:2px 9px; }
+  main { max-width:1200px; margin:16px auto; padding:0 16px 80px; }
+  h2 { font-size:15px; margin:26px 0 8px; } h2 small { font-weight:normal; color:var(--muted); }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px; }
+  .tile { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 12px; cursor:default; }
+  .tile[data-stage] { cursor:pointer; } .tile[data-stage]:hover, .tile.sel { outline:2px solid var(--accent); }
+  .tile .n { font-size:24px; font-weight:600; } .tile .l { color:var(--muted); font-size:12px; } .tile .r { font-size:11px; color:var(--muted); margin-top:4px; }
+  .bar { display:flex; height:30px; border-radius:8px; overflow:hidden; border:1px solid var(--border); background:var(--surface); }
+  .bar div { display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:600; cursor:pointer; min-width:2px; white-space:nowrap; overflow:hidden; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; font-size:12px; color:var(--muted); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:4px; vertical-align:-1px; }
+  .flow { display:flex; gap:6px; align-items:stretch; overflow-x:auto; padding-bottom:6px; }
+  .step { flex:1 0 150px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:9px 10px; font-size:12px; }
+  .step.human { background:#3a2410; border-color:#9a5b1f; }
+  .step h3 { margin:0 0 4px; font-size:13px; } .step .k { color:var(--muted); }
+  .step .big { font-size:18px; font-weight:600; }
+  .arrow { align-self:center; color:var(--muted); font-size:18px; }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--border); border-radius:10px; overflow:hidden; font-size:13px; }
+  th, td { text-align:left; padding:6px 9px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); background:var(--soft); white-space:nowrap; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; } td.z { color:#cbd5e1; }
+  .mini { display:flex; height:10px; width:160px; border-radius:4px; overflow:hidden; background:var(--soft); margin-top:3px; }
+  .badge { font-size:11px; border-radius:6px; padding:1px 6px; border:1px solid var(--border); background:var(--soft); white-space:nowrap; }
+  .meta { color:var(--muted); font-size:12px; }
+  a { color:var(--accent); }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; } @media (max-width:900px) { .cols { grid-template-columns:minmax(0,1fr); } }
+  #list { max-height:520px; overflow:auto; } select { font:inherit; border:1px solid var(--border); border-radius:8px; padding:4px 8px; background:var(--surface); }
+  #down { display:none; background:#3a1418; border:1px solid #7f1d1d; border-radius:10px; padding:10px 14px; margin:10px 0; }
+</style>
+<style data-theme>/* Atlas dark theme, shared by every view: inlined before </head> by atlas.py render_views (wins over each view's own <style>). */
+:root { color-scheme:dark; --bg:#0b1220; --surface:#111a2e; --soft:#17223a; --border:#24314d; --border2:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#8ab4f8; --future:#c4a5f5; --bar:#4b5f86;
+        --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+html, body { background:var(--bg); color:var(--text); }
+header { background:var(--surface) !important; border-color:var(--border) !important; }
+header > b, header > h1 { text-transform:uppercase; letter-spacing:.04em; font-weight:800; }
+nav a, a { color:var(--accent); }
+input, select, button, textarea { background:var(--surface); color:var(--text); border-color:var(--border); }
+button:hover { background:var(--soft); }
+input::placeholder { color:#64748b; }
+th { background:var(--soft) !important; color:var(--muted); border-color:var(--border) !important; }
+td { border-color:var(--border) !important; }
+tr.row:hover, tr:hover > td { background:rgba(138,180,248,.06); }
+h1 { text-transform:uppercase; letter-spacing:.02em; font-weight:800; }
+h2 small, .meta, .muted { color:var(--muted); }
+blockquote { background:var(--soft) !important; border-left-color:var(--accent) !important; }
+code { background:#020617; color:#e2e8f0; border-radius:4px; }
+.pill { background:var(--soft) !important; border-color:var(--border) !important; color:var(--muted) !important; }
+.badge { background:var(--soft); border-color:var(--border); color:var(--text); }
+/* light verdict / status chips keep their pastel colour: dark text on them */
+[style*="background:#fef9c3"], [style*="background: #fef9c3"] { color:#0f172a !important; }
+.badge.zero { background:#3a1418 !important; border-color:#7f1d1d !important; color:#fca5a5 !important; }
+::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:#24314d; border-radius:6px; } ::-webkit-scrollbar-track { background:transparent; }
+/* verdict / status chips: tinted dark chips, same meaning as the light palette */
+.v-ok { background:#14532d !important; border-color:#166534 !important; color:#bbf7d0 !important; }
+.v-nuance { background:#365314 !important; border-color:#4d7c0f !important; color:#d9f99d !important; }
+.v-a_verifier { background:#713f12 !important; border-color:#a16207 !important; color:#fef08a !important; }
+.v-infirme { background:#7f1d1d !important; border-color:#b91c1c !important; color:#fecaca !important; }
+.v-nv { background:#312e81 !important; border-color:#4338ca !important; color:#c7d2fe !important; }
+.v-humain { background:#581c87 !important; border-color:#7e22ce !important; color:#e9d5ff !important; }
+.v-human { background:#7c2d12 !important; border-color:#c2410c !important; color:#fed7aa !important; }
+.v-untagged { background:var(--soft) !important; color:var(--muted) !important; }
+
+/* ---------- responsive (every view) ---------- */
+header nav { display:flex; flex-wrap:wrap; gap:2px 12px; } header nav a { margin-right:0 !important; }
+td.acts { white-space:nowrap; }
+.acts button, .acts a.badge { padding:3px 9px !important; font-size:12px !important; margin:2px 2px 2px 0; }
+main { max-width:100%; }
+@media (max-width: 900px) {
+  header { flex-wrap:wrap; } header input, header select { flex:1 1 150px; min-width:0; max-width:100%; }
+  /* list tables (one row per item) become stacked cards */
+  table:has(tr.row) thead { display:none; }
+  table:has(tr.row), table:has(tr.row) tbody, table:has(tr.row) tr, table:has(tr.row) td { display:block; width:100% !important; }
+  table:has(tr.row) tr.row { border:1px solid var(--border); border-radius:10px; margin:8px 0; padding:8px 10px; background:var(--surface); }
+  table:has(tr.row) td { border:none !important; padding:2px 0 !important; }
+  table:has(tr.row) td.acts { white-space:normal; padding-top:6px !important; }
+  /* numeric tables scroll horizontally instead of overflowing the page */
+  table:not(:has(tr.row)) { display:block; overflow-x:auto; max-width:100%; }
+}
+/* long URLs / identifiers never widen the page */
+p, li, td, blockquote, pre, .why, .card, .bio, .item, .meta, .md { overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; }
+@media (max-width: 700px) {
+  .flow { flex-direction:column; overflow-x:visible !important; } .flow .arrow { transform:rotate(90deg); align-self:center; }
+  .row { grid-template-columns:1fr !important; gap:4px !important; } .row .n { text-align:left !important; }
+}
+/* ---------- header: title + nav, then one clean filter / search row (every view) ---------- */
+header { display:block !important; padding:10px 18px 12px !important; }
+header .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:6px 18px; }
+header .hrow > b, header .hrow > h1 { margin:0 !important; font-size:16px; }
+header .hrow nav a { font-size:14px; padding:3px 0; opacity:.9; } header .hrow nav a:hover { opacity:1; text-decoration:underline; }
+header .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+header .filters:empty { display:none; }
+.filters input:not([type="number"]):not([type="checkbox"]), .filters select, .filters button, .filters label.pill {
+  height:34px; border-radius:9px; font-size:13px; border:1px solid var(--border); background-color:var(--soft); color:var(--text); }
+.filters input:not([type="number"]):not([type="checkbox"]) { flex:1 1 240px; max-width:420px; padding:0 12px 0 34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:11px center; background-size:15px; }
+.filters select { -webkit-appearance:none; appearance:none; padding:0 30px 0 12px; max-width:240px; min-width:0; flex:0 1 auto; text-overflow:ellipsis; cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 9px center; background-size:14px; }
+.filters select option { background:var(--surface); color:var(--text); }
+/* an active filter stands out */
+.filters select:has(option:checked:not([value=""])) { border-color:var(--accent); color:#dbeafe; background-color:#14244a; }
+.filters input:not([type="number"]):not([type="checkbox"]):not(:placeholder-shown) { border-color:var(--accent); background-color:#14244a; }
+.filters input:focus, .filters select:focus, .filters button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.filters button { padding:0 12px; background-color:var(--surface); cursor:pointer; white-space:nowrap; }
+.filters button:hover { border-color:var(--accent); }
+.filters button[aria-pressed="true"] { background-color:#1d3a6e; border-color:var(--accent); color:#dbeafe; }
+.filters label.pill { display:inline-flex; align-items:center; gap:6px; padding:0 12px; border-radius:9px !important; }
+.filters > .pill:last-child, .filters > span.pill { margin-left:auto; height:auto; padding:4px 11px; border-radius:999px !important; font-size:12px; }
+@media (max-width: 700px) {
+  .filters select { flex:1 1 140px; max-width:none; } .filters input:not([type="number"]):not([type="checkbox"]) { flex:1 1 100%; max-width:none; }
+  .filters > .pill:last-child, .filters > span.pill { margin-left:0; }
+}
+header .hrow > b, header .hrow > h1 { text-transform:uppercase; letter-spacing:.04em; font-weight:800; white-space:nowrap; }
+.filters label.pill { white-space:nowrap; flex:none; }
+
+/* ---------- shared event chips + full-page detail (atlas_detail.js) ---------- */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .chip { display:inline-flex; align-items:center; gap:5px; font:600 12px/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:4px 9px; border-radius:999px; border:1px solid var(--border); background:var(--soft); color:#cbd5e1; white-space:nowrap; }
+  .chip i { width:8px; height:8px; border-radius:50%; display:inline-block; }
+  .chip.c-ok { background:#0f2f1f; border-color:#166534; color:#86efac; } .chip.c-nuance { background:#24300f; border-color:#4d7c0f; color:#bef264; }
+  .chip.c-av { background:#33260a; border-color:#a16207; color:#fde047; } .chip.c-nv { background:#1e1b4b; border-color:#4338ca; color:#a5b4fc; }
+  .chip.c-infirme { background:#3a1418; border-color:#b91c1c; color:#fca5a5; } .chip.c-humain { background:#2e1442; border-color:#7e22ce; color:#d8b4fe; }
+  .chip.c-human { background:#3a1d0c; border-color:#c2410c; color:#fdba74; } .chip.c-kind { color:var(--text); }
+  .more { display:block; margin:14px auto; }
+  /* full-page detail */
+  #ov { position:fixed; inset:0; z-index:50; background:var(--bg); overflow:auto; display:none; }
+  body.ovopen { overflow:hidden; } body.ovopen #ov { display:block; }
+  .ovbar { position:sticky; top:0; z-index:2; display:flex; gap:8px; align-items:center; padding:10px 18px; background:rgba(11,18,32,.96); border-bottom:1px solid var(--border); }
+  .ovbar .sp { flex:1; }
+  .dp { max-width:1200px; margin:0 auto; padding:22px 22px 60px; }
+  .dpd { font:13px var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .dp h1 { font-size:30px; line-height:1.25; margin:6px 0 12px; text-transform:none; letter-spacing:0; font-weight:750; }
+  .dpgrid { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:28px; margin-top:22px; }
+  .dp h3 { font:12px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:22px 0 8px; }
+  .dp h3:first-child { margin-top:0; }
+  .dpmain { font-size:16px; line-height:1.65; } .dpmain p { margin:6px 0; } .dpmain ul { margin:6px 0; padding-left:20px; } .dpmain li { margin:3px 0; }
+  .dp blockquote { font-size:17px; line-height:1.6; padding:12px 16px; border-radius:0 10px 10px 0; white-space:normal; }
+  .dpside { border-left:1px solid var(--border); padding-left:24px; font-size:14px; }
+  .dpside .chips { margin-bottom:4px; }
+  .src a { display:block; padding:6px 0; border-bottom:1px solid var(--border); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .src a b { color:var(--text); font-weight:600; } .src a span { color:var(--muted); }
+  .dp details { margin-top:14px; border:1px solid var(--border); border-radius:10px; padding:8px 12px; background:var(--surface); }
+  .dp details summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  .cmt { border-top:1px solid var(--border); padding:8px 0; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+  .hbox { background:#3a2410; border:1px solid #9a5b1f; border-radius:10px; padding:10px 14px; margin:10px 0; }
+  .listen { display:inline-flex; gap:6px; align-items:center; margin-top:6px; font-size:14px; }
+  .srccard { font-size:16px; line-height:1.65; }  /* sober, like « Ce qui est dit »: no frame */
+  .sct { font-size:16px; font-weight:600; color:var(--text); } .scm { color:var(--muted); font-size:14px; }
+  .scl { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; margin-top:2px; font-size:14px; }
+  .playbtn { font-weight:600; } .sclink { color:var(--muted); }
+  .dp blockquote.md p { margin:6px 0; } .dp blockquote.md ul { margin:6px 0; padding-left:20px; }
+  .said { font-size:16px; line-height:1.65; color:#cbd5e1; }
+  @media (max-width: 1000px) { .dpgrid { grid-template-columns:1fr; } .dpside { border-left:none; padding-left:0; border-top:1px solid var(--border); padding-top:16px; } }
+@media (max-width: 700px) { .dp { padding:14px 14px 50px; } .dp h1 { font-size:23px; } }
+  .ev { display:block; width:100%; text-align:left; border:1px solid var(--border); border-radius:12px; background:var(--surface); padding:12px 16px; margin:8px 0; cursor:pointer; color:var(--text); font:inherit; }
+  .ev:hover, .ev:focus-visible { border-color:var(--accent); background:#152039; outline:none; }
+  .evd { font:12px var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .evt { font-size:17px; line-height:1.4; margin:3px 0 8px; }
+button.danger { background:#b91c1c; color:#fff; border-color:#b91c1c; } button.danger:hover { background:#dc2626; }
+.more { display:block; margin:10px auto; }
+.kids { display:flex; flex-wrap:wrap; gap:8px; } .kids a { display:inline-flex; gap:6px; align-items:center; padding:4px 8px 4px 4px; border:1px solid var(--border); border-radius:999px; text-decoration:none; color:var(--text); font-size:13px; }
+.kids a:hover { border-color:var(--accent); }
+
+/* ---------- list tables: aligned chips and action buttons ---------- */
+td { vertical-align:top; } td.nowrap, .nowrap { white-space:nowrap; }
+td.acts { width:1%; white-space:nowrap; }
+.abar { display:flex; gap:6px; align-items:center; flex-wrap:nowrap; }
+.abar > button, .abar > a.abtn { display:inline-flex; align-items:center; justify-content:center; height:28px; padding:0 10px !important; margin:0 !important;
+  font-size:12px !important; line-height:1; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); text-decoration:none; white-space:nowrap; }
+.abar > a.abtn:hover, .abar > button:hover { border-color:var(--accent); }
+.abar > button[aria-expanded="true"] { background:#1d3a6e; border-color:var(--accent); color:#dbeafe; }
+.abar > button.del { color:#fca5a5; border-color:#7f1d1d; }
+td .chips { flex-wrap:wrap; }
+.dp.inline { max-width:none; padding:6px 4px 10px; } .dp.inline .dpgrid { margin-top:4px; }
+.sheet.md { font-size:14px; line-height:1.6; } .sheet.md ul { padding-left:18px; }
+@media (max-width: 900px) { td.acts { width:auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow"><b>Atlas · Pipeline</b>
+  <nav><a href="../">Accueil</a><a href="../graph/">Graphe</a><a href="../timeline/">Timeline</a><a href="../stats/">Statistiques</a><a href="../anecdotes/">Anecdotes</a><a href="../bible/">Bible</a></nav></div>
+  <div class="filters">
+  <span class="pill" id="gen">Chargement…</span>
+  </div>
+</header>
+<main>
+  <div id="down"></div>
+  <h2>Faits (anecdotes et échéances) <small>— chaque fait est dans une seule étape ; cliquer pour lister</small></h2>
+  <div class="tiles" id="tiles"></div>
+  <div style="margin-top:10px" class="bar" id="bar"></div>
+  <div class="legend" id="legend"></div>
+
+  <h2>Processus <small id="flowh">— agents et file d'attente de chaque étape</small></h2>
+  <div class="flow" id="flow"></div>
+
+  <h2 id="listh" style="display:none"></h2>
+  <div id="listbox" style="display:none">
+    <div style="margin-bottom:6px"><select id="freason"></select> <select id="fsrc"></select> <span class="meta" id="lcount"></span></div>
+    <div id="list"></div>
+  </div>
+
+  <h2 id="chaph">Rédaction : chapitres du sommaire <small>— anecdotes candidates (doc/SOMMAIRE.md) par étape</small></h2>
+  <div id="chapters"></div>
+
+  <h2>Épisodes et lots <small id="epich">— étape courante et faits par étape</small></h2>
+  <div id="epics"></div>
+
+  <div class="cols">
+    <div><h2>Entités <small>— éligibles = citées par au moins un fait prêt</small></h2><div id="ents"></div></div>
+    <div><h2>Entités éligibles sans fiche bible</h2><div id="nosheet"></div></div>
+  </div>
+  <p class="meta" id="foot">Version publique en lecture seule : seuls les faits vérifiés sont listés (étapes « prêts », « réservés », « utilisés ») ; les autres étapes ne donnent que des comptes.</p>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n) => (n ?? 0).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+const STAGES = { ecartee: "Écartés", attente: "En attente", bloquee: "Validés, bloqués", prete: "Prêts pour la rédaction", reservee: "Réservés (chapitre en cours)", utilisee: "Utilisés dans un chapitre" };
+const HELP = { ecartee: "infirmés, doublons, hors périmètre", attente: "à vérifier, non vérifiables, à arbitrer, info humaine", bloquee: "vérifiés, épisode en réextraction/relecture",
+  prete: "verif=ok ou témoignage, libres", reservee: "revendiqués par une proposition", utilisee: "cités dans chapters/" };
+const AGENT = { archiviste: "Archiviste", relecteur: "Relecteur", fact_checker: "Fact-checker", bible: "Curateur bible", redacteur: "Rédacteur", editeur: "Éditeur" };
+const NEXT = { archiviste: "extraction", relecteur: "relecture", fact_checker: "fact-check", redaction: "rédigeable", clos: "clos" };
+let P = null, SEL = null, PUB = false, COST = null;  // PUB: public export (no costs, no lists of unverified facts, no book plan)
+const color = (s) => `var(--${s})`;
+const mini = (st, total) => `<div class="mini">${Object.keys(STAGES).map(s => st[s] ? `<div title="${esc(STAGES[s])} : ${st[s]}" style="width:${100 * st[s] / total}%;background:${color(s)}"></div>` : "").join("")}</div>`;
+const num = (v) => `<td class="num${v ? "" : " z"}">${v ? fmt(v) : "0"}</td>`;
+
+function tiles() {
+  const f = P.funnel, tot = P.facts || 1;
+  const reasons = (s) => Object.entries(f[s].reasons).map(([k, v]) => `${esc(k)} ${v}`).join(" · ");
+  $("tiles").innerHTML = `<div class="tile"><div class="n">${fmt(P.facts)}</div><div class="l">faits extraits ou promus</div><div class="r">idées humaines : ${fmt((P.ideas.attente || 0))} en attente, ${fmt(P.ideas.regroupee || 0)} regroupées, ${fmt(P.ideas.ecartee || 0)} écartées</div></div>`
+    + Object.keys(STAGES).map(s => `<div class="tile" data-stage="${s}" style="border-top:4px solid ${color(s)}"><div class="n">${fmt(f[s].n)} <span class="meta">${Math.round(100 * f[s].n / tot)} %</span></div><div class="l">${STAGES[s]}</div><div class="r">${reasons(s) || esc(HELP[s])}</div></div>`).join("")
+    + `<div class="tile"><div class="n">${fmt(P.entities.eligibles)} <span class="meta">/ ${fmt(P.entities.total)}</span></div><div class="l">entités éligibles</div><div class="r">${fmt(P.entities.fiches)} fiches bible · ${P.entities.eligibles_sans_fiche.length} éligibles sans fiche</div></div>`;
+  $("bar").innerHTML = Object.keys(STAGES).filter(s => f[s].n).map(s => `<div data-stage="${s}" style="width:${100 * f[s].n / tot}%;background:${color(s)}" title="${esc(STAGES[s])} : ${f[s].n}">${f[s].n / tot > .05 ? f[s].n : ""}</div>`).join("");
+  $("legend").innerHTML = Object.keys(STAGES).map(s => `<span><span class="dot" style="background:${color(s)}"></span>${esc(STAGES[s])} (${esc(HELP[s])})</span>`).join("");
+  document.querySelectorAll("[data-stage]").forEach(el => { if (P.items[el.dataset.stage]) el.onclick = () => showList(el.dataset.stage); else el.style.cursor = "default"; });
+}
+
+function flow() {
+  const ag = Object.fromEntries(P.agents.map(a => [a.name, a])), f = P.funnel, se = P.stages_epics;
+  const card = (name, queue) => { const a = ag[name] || { sessions: 0, ai_credits: 0, models: [], output: 0, unit: "" };
+    return `<div class="step"><h3>${AGENT[name]}</h3><div class="k">${esc(a.models.slice(0, 2).join(", ") || "—")}</div>
+      <div><span class="big">${fmt(a.output)}</span> <span class="k">${esc(a.unit)}</span></div>
+      <div class="k">${a.sessions} session(s)${COST ? COST.agent(a, fmt) : ""}</div>
+      <div style="margin-top:4px">${queue}</div></div>`; };
+  const human = (title, body) => `<div class="step human"><h3>${title}</h3>${body}</div>`;
+  const q = (n, what) => `<span class="badge" style="${n ? "background:#fef9c3;border-color:#fde047" : ""}">${fmt(n)} ${what}</span>`;
+  const ch = P.chapter_epics || [], cs = (a) => ch.filter(e => e.status !== "closed" && e.action === a).length;
+  const r = f.attente.reasons;
+  $("flow").innerHTML = [
+    card("archiviste", q(se.archiviste || 0, "épisode(s) à extraire")),
+    card("relecteur", q(se.relecteur || 0, "épisode(s) à relire")),
+    card("fact_checker", q(se.fact_checker || 0, "épisode(s) en fact-check") + " " + q((r["à vérifier"] || 0) + (P.ideas.attente || 0), "fait(s)/idée(s) à vérifier") + " " + q(r["info humaine à traiter"] || 0, "info(s) humaine(s)")),
+    human("Tri humain", q(r["non vérifiable (tri humain)"] || 0, "non vérifiable(s)") + " " + q(r["à arbitrer"] || 0, "à arbitrer") + (PUB ? "" : `<div class="k" style="margin-top:4px"><a href="../triage/">onglet Tri</a></div>`)),
+    card("bible", q(P.entities.eligibles_sans_fiche.length, "entité(s) éligible(s) sans fiche")),
+    card("redacteur", q(f.prete.n, "fait(s) prêt(s)") + " " + q(cs("proposer") + cs("rediger"), "chapitre(s) à écrire")),
+    human("Auteur : plan", q(cs("valider_plan"), "plan(s) à valider") + `<div class="k">chapter.py approve</div>`),
+    card("editeur", q(cs("editer"), "chapitre(s) à relire")),
+    human("Auteur : lecture", q(cs("relire_humain"), "chapitre(s) à lire") + " " + q(ch.filter(e => e.status === "closed").length, "validé(s)")),
+  ].join('<div class="arrow">→</div>');
+}
+
+function chapters() {
+  if (!P.chapters) { $("chaph").style.display = $("chapters").style.display = "none"; return; }
+  if (!P.chapters.length) { $("chapters").innerHTML = '<p class="meta">Pas de doc/SOMMAIRE.md.</p>'; return; }
+  const rows = P.chapters.map(c => { const s = c.stages;
+    return `<tr><td>${c.n === 0 ? "P" : c.n === 99 ? "É" : c.n}</td><td><b>${esc(c.title)}</b><div class="meta">${esc(c.period)}</div>${mini(s, c.candidates || 1)}</td>${num(c.candidates)}${num(s.prete)}${num(s.reservee)}${num(s.utilisee)}${num(s.attente)}${num(s.bloquee)}${num(s.ecartee)}
+      <td>${c.state ? `<span class="badge">${esc(c.state)}</span>` : `<code class="meta">chapter.py init ${c.n}</code>`}</td></tr>`; }).join("");
+  $("chapters").innerHTML = `<table><thead><tr><th>#</th><th>Chapitre</th><th>Candidates</th><th>Prêtes</th><th>Réservées</th><th>Utilisées</th><th>En attente</th><th>Bloquées</th><th>Écartées</th><th>État</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function epics() {
+  const rows = P.epics.map(e => { const s = e.stages, tot = Object.values(s).reduce((a, b) => a + b, 0);
+    const ideas = Object.entries(e.ideas || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+    return `<tr><td>${esc(e.title)}${e.research ? ' <span class="badge">lot</span>' : ""}<div class="meta">${esc(e.id)}${ideas ? " · idées : " + esc(ideas) : ""}</div>${tot ? mini(s, tot) : ""}</td>
+      <td><span class="badge">${esc(NEXT[e.next] || e.next)}</span></td>${num(tot)}${num(s.prete)}${num(s.attente)}${num(s.bloquee)}${num(s.ecartee)}${num(s.reservee)}${num(s.utilisee)}${COST ? num(e.ai_credits) : ""}</tr>`; }).join("");
+  $("epics").innerHTML = `<table><thead><tr><th>Épisode / lot</th><th>Étape</th><th>Faits</th><th>Prêts</th><th>Attente</th><th>Bloqués</th><th>Écartés</th><th>Réservés</th><th>Utilisés</th>${COST ? `<th>${COST.col}</th>` : ""}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function ents() {
+  const E = P.entities;
+  $("ents").innerHTML = `<table><thead><tr><th>Type</th><th>Total</th><th>Éligibles</th><th>Avec fiche</th><th>Éligibles sans fiche</th></tr></thead><tbody>${
+    Object.entries(E.by_type).sort((a, b) => b[1].total - a[1].total).map(([t, c]) => `<tr><td>${esc(t)}</td>${num(c.total)}${num(c.eligibles)}${num(c.bible)}${num(c.eligibles_sans_fiche)}</tr>`).join("")}</tbody></table>`;
+  $("nosheet").innerHTML = E.eligibles_sans_fiche.length ? `<table><thead><tr><th>Entité</th><th>Type</th><th>Mentions</th></tr></thead><tbody>${
+    E.eligibles_sans_fiche.map(([l, t, n]) => `<tr><td>${esc(l)}</td><td>${esc(t)}</td>${num(n)}</tr>`).join("")}</tbody></table>` : '<p class="meta">Aucune.</p>';
+}
+
+function showList(stage) {
+  SEL = stage;
+  document.querySelectorAll(".tile").forEach(t => t.classList.toggle("sel", t.dataset.stage === stage));
+  const items = P.items[stage] || [];
+  $("listh").style.display = $("listbox").style.display = "block";
+  $("listh").innerHTML = `${esc(STAGES[stage])} <small>— ${items.length} fait(s)</small>`;
+  const reasons = [...new Set(items.map(i => i[3]))], srcs = [...new Set(items.map(i => i[2]))];
+  const title = Object.fromEntries(P.epics.map(e => [e.id, e.title]));
+  $("freason").innerHTML = `<option value="">Tous motifs</option>` + reasons.map(r => `<option>${esc(r)}</option>`).join("");
+  $("fsrc").innerHTML = `<option value="">Toutes sources</option>` + srcs.map(s => `<option value="${esc(s)}">${esc(title[s] || s || "—")}</option>`).join("");
+  const render = () => { const r = $("freason").value, s = $("fsrc").value;
+    const L = items.filter(i => (!r || i[3] === r) && (!s || i[2] === s));
+    $("lcount").textContent = `${L.length} affiché(s)`;
+    $("list").innerHTML = `<table><thead><tr><th>Fait</th><th>Date</th><th>Motif</th><th>Source</th></tr></thead><tbody>${L.map(i => `<tr><td><a href="../anecdotes/?q=${encodeURIComponent(i[0])}">${esc(i[1])}</a><div class="meta">${esc(i[0])}${i[5] === "echeance" ? " · échéance" : ""}</div></td><td class="meta">${esc(i[4] || "—")}</td><td><span class="badge">${esc(i[3])}</span></td><td class="meta">${esc((title[i[2]] || i[2] || "—").slice(0, 60))}</td></tr>`).join("")}</tbody></table>`; };
+  $("freason").onchange = $("fsrc").onchange = render;
+  render();
+  $("listh").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+(async () => {
+  try {
+    const [p, v] = await Promise.all(["pipeline.json", "version.json"].map(f => fetch(`../data/${f}`, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(f); return r.json(); })));
+    P = p; PUB = !!p.public; COST = !PUB && window.PipelineCosts ? window.PipelineCosts : null;
+    $("gen").textContent = `données du ${new Date(v.generated_at).toLocaleString("fr-FR")}` + (COST ? COST.total(P.agents, fmt) : "");
+    if (COST) { $("flowh").textContent = COST.flowh; $("epich").textContent = COST.epich; $("foot").textContent = COST.foot; }
+    tiles(); flow(); chapters(); epics(); ents();
+  } catch (e) {
+    $("down").style.display = "block"; $("down").textContent = "Données du pipeline introuvables : lancer python3 scripts/atlas.py build.";
+  }
+  try { new BroadcastChannel("atlas").onmessage = () => { $("down").style.display = "block"; $("down").innerHTML = 'Données modifiées dans un autre onglet. <button onclick="location.reload()">Recharger</button>'; }; } catch (_) {}
+  window.__atlasReady = true;
+})();
+</script>
+</body>
+</html>
